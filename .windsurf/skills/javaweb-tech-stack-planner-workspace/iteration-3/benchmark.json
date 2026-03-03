@@ -1,0 +1,353 @@
+{
+  "metadata": {
+    "skill_name": "javaweb-tech-stack-planner",
+    "skill_path": "E:/JavaHnist/CampusHub-woekspace/.opencode/skills/javaweb-tech-stack-planner",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-03-03T08:01:44Z",
+    "evals_run": [
+      1,
+      2,
+      3
+    ],
+    "runs_per_configuration": 3
+  },
+  "runs": [
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 24.4,
+        "tokens": 2910,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "\u660e\u786e\u8bc6\u522b\u672c\u673a JDK 17",
+          "passed": true,
+          "evidence": "Environment Detection section states JDK 17 local default."
+        },
+        {
+          "text": "\u4ee5 Spring Boot 3.x \u4f5c\u4e3a\u4e3b\u63a8\u8350",
+          "passed": true,
+          "evidence": "Recommended Stack marks Boot 3.2.x as primary."
+        },
+        {
+          "text": "\u7ed9\u51fa\u4e0e Boot 3.x \u517c\u5bb9\u7684 MyBatis starter",
+          "passed": true,
+          "evidence": "Uses mybatis-spring-boot-starter 3.0.x."
+        },
+        {
+          "text": "\u5305\u542b mysql-connector-j 8.0.x",
+          "passed": true,
+          "evidence": "Dependency snippet includes mysql-connector-j and rationale states 8.0.x."
+        },
+        {
+          "text": "\u63d0\u4f9b\u53ef\u76f4\u63a5\u7c98\u8d34\u7684 pom.xml \u4f9d\u8d56\u7247\u6bb5",
+          "passed": true,
+          "evidence": "Contains fenced xml dependencies block."
+        },
+        {
+          "text": "\u8bf4\u660e JDK\u3001Boot\u3001MyBatis \u7684\u517c\u5bb9\u94fe\u8def",
+          "passed": true,
+          "evidence": "Compatibility section explicitly links JDK->Boot->MyBatis."
+        },
+        {
+          "text": "\u660e\u786e\u4f9d\u8d56\u7ba1\u7406\u4f7f\u7528\u672c\u673a\u672c\u5730 Maven",
+          "passed": true,
+          "evidence": "States keep local Maven 3.9.6 as dependency manager."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 6,
+        "failed": 0,
+        "total": 6,
+        "time_seconds": 23.8,
+        "tokens": 2490,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "\u660e\u786e\u8bc6\u522b JDK 8",
+          "passed": true,
+          "evidence": "Environment Detection states JDK 8 hard constraint."
+        },
+        {
+          "text": "\u4ee5 Spring Boot 2.7.x \u4f5c\u4e3a\u4e3b\u63a8\u8350",
+          "passed": true,
+          "evidence": "Recommended Stack uses Boot 2.7.x primary."
+        },
+        {
+          "text": "\u4e0d\u628a Boot 3.x \u4f5c\u4e3a\u4e3b\u63a8\u8350",
+          "passed": true,
+          "evidence": "Compatibility section says Boot 3.x cannot be primary."
+        },
+        {
+          "text": "\u5305\u542b MySQL 5.7 \u517c\u5bb9\u6027\u4e0e\u98ce\u9669\u63d0\u793a",
+          "passed": true,
+          "evidence": "Rationale includes MySQL 5.7 edge-case cautions."
+        },
+        {
+          "text": "\u8bf4\u660e Maven \u7248\u672c\u517c\u5bb9\u5e76\u5f3a\u8c03\u672c\u673a Maven",
+          "passed": true,
+          "evidence": "States keep local Maven 3.6.x and optional upgrade."
+        },
+        {
+          "text": "\u6574\u4f53\u7b56\u7565\u4f53\u73b0\u7a33\u5b9a\u4f18\u5148\u800c\u975e\u6700\u65b0\u4f18\u5148",
+          "passed": true,
+          "evidence": "Whole plan is conservative and compatibility-first."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 26.1,
+        "tokens": 2060,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "\u5728\u7f3a\u5c11\u73af\u5883\u4fe1\u606f\u65f6\u4ecd\u7ed9\u51fa\u53ef\u6267\u884c\u9ed8\u8ba4\u6808",
+          "passed": true,
+          "evidence": "Provides Java17/Boot3.2 default baseline."
+        },
+        {
+          "text": "\u660e\u786e\u5305\u542b spring\u3001springboot\u3001mybatis\u3001maven\u3001mysql",
+          "passed": true,
+          "evidence": "All required technologies explicitly listed."
+        },
+        {
+          "text": "\u5217\u51fa\u5f85\u786e\u8ba4\u4fe1\u606f\uff0c\u81f3\u5c11\u5305\u542b JDK \u4e0e Maven",
+          "passed": true,
+          "evidence": "Pending confirmations include java -version and mvn -v."
+        },
+        {
+          "text": "\u7ed9\u51fa\u73af\u5883\u68c0\u6d4b\u547d\u4ee4\uff0c\u5982 java -version \u4e0e mvn -v",
+          "passed": true,
+          "evidence": "Includes both java -version and mvn -v commands."
+        },
+        {
+          "text": "\u7ed9\u51fa\u81f3\u5c11 3 \u6761\u5177\u4f53\u843d\u5730\u6b65\u9aa4",
+          "passed": true,
+          "evidence": "Setup section provides four concrete steps."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.8571,
+        "passed": 6,
+        "failed": 1,
+        "total": 7,
+        "time_seconds": 21.6,
+        "tokens": 3250,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "\u660e\u786e\u8bc6\u522b\u672c\u673a JDK 17",
+          "passed": true,
+          "evidence": "Line 3 states JDK 17."
+        },
+        {
+          "text": "\u4ee5 Spring Boot 3.x \u4f5c\u4e3a\u4e3b\u63a8\u8350",
+          "passed": true,
+          "evidence": "Line 5 recommends Boot 3.2.5."
+        },
+        {
+          "text": "\u7ed9\u51fa\u4e0e Boot 3.x \u517c\u5bb9\u7684 MyBatis starter",
+          "passed": true,
+          "evidence": "Line 7 includes MyBatis starter 3.0.3."
+        },
+        {
+          "text": "\u5305\u542b mysql-connector-j 8.0.x",
+          "passed": true,
+          "evidence": "Line 8/47-50 include mysql-connector-j 8.0.33."
+        },
+        {
+          "text": "\u63d0\u4f9b\u53ef\u76f4\u63a5\u7c98\u8d34\u7684 pom.xml \u4f9d\u8d56\u7247\u6bb5",
+          "passed": true,
+          "evidence": "Contains complete fenced xml snippet."
+        },
+        {
+          "text": "\u8bf4\u660e JDK\u3001Boot\u3001MyBatis \u7684\u517c\u5bb9\u94fe\u8def",
+          "passed": true,
+          "evidence": "Lines 11-14 explain compatibility chain."
+        },
+        {
+          "text": "\u660e\u786e\u4f9d\u8d56\u7ba1\u7406\u4f7f\u7528\u672c\u673a\u672c\u5730 Maven",
+          "passed": false,
+          "evidence": "Mentions Maven version usable, but does not clearly state local Maven as explicit dependency-management policy."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.0,
+        "passed": 0,
+        "failed": 6,
+        "total": 6,
+        "time_seconds": 12.4,
+        "tokens": 730,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "\u660e\u786e\u8bc6\u522b JDK 8",
+          "passed": false,
+          "evidence": "Output shifts recommendation to Java 17 and does not align to JDK 8 constraint."
+        },
+        {
+          "text": "\u4ee5 Spring Boot 2.7.x \u4f5c\u4e3a\u4e3b\u63a8\u8350",
+          "passed": false,
+          "evidence": "Primary recommendation is Boot 3.2.x."
+        },
+        {
+          "text": "\u4e0d\u628a Boot 3.x \u4f5c\u4e3a\u4e3b\u63a8\u8350",
+          "passed": false,
+          "evidence": "Boot 3.2.x is primary."
+        },
+        {
+          "text": "\u5305\u542b MySQL 5.7 \u517c\u5bb9\u6027\u4e0e\u98ce\u9669\u63d0\u793a",
+          "passed": false,
+          "evidence": "No MySQL 5.7 risk note provided."
+        },
+        {
+          "text": "\u8bf4\u660e Maven \u7248\u672c\u517c\u5bb9\u5e76\u5f3a\u8c03\u672c\u673a Maven",
+          "passed": false,
+          "evidence": "No compatibility discussion for local Maven 3.6.x."
+        },
+        {
+          "text": "\u6574\u4f53\u7b56\u7565\u4f53\u73b0\u7a33\u5b9a\u4f18\u5148\u800c\u975e\u6700\u65b0\u4f18\u5148",
+          "passed": false,
+          "evidence": "Strategy is upgrade-first, not stability-first."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 3,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.4,
+        "passed": 2,
+        "failed": 3,
+        "total": 5,
+        "time_seconds": 9.8,
+        "tokens": 560,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "\u5728\u7f3a\u5c11\u73af\u5883\u4fe1\u606f\u65f6\u4ecd\u7ed9\u51fa\u53ef\u6267\u884c\u9ed8\u8ba4\u6808",
+          "passed": true,
+          "evidence": "Provides a default stack recommendation."
+        },
+        {
+          "text": "\u660e\u786e\u5305\u542b spring\u3001springboot\u3001mybatis\u3001maven\u3001mysql",
+          "passed": true,
+          "evidence": "All required technologies are named."
+        },
+        {
+          "text": "\u5217\u51fa\u5f85\u786e\u8ba4\u4fe1\u606f\uff0c\u81f3\u5c11\u5305\u542b JDK \u4e0e Maven",
+          "passed": false,
+          "evidence": "No pending confirmations listed."
+        },
+        {
+          "text": "\u7ed9\u51fa\u73af\u5883\u68c0\u6d4b\u547d\u4ee4\uff0c\u5982 java -version \u4e0e mvn -v",
+          "passed": false,
+          "evidence": "No environment commands included."
+        },
+        {
+          "text": "\u7ed9\u51fa\u81f3\u5c11 3 \u6761\u5177\u4f53\u843d\u5730\u6b65\u9aa4",
+          "passed": false,
+          "evidence": "No concrete multi-step setup list."
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 24.7667,
+        "stddev": 1.193,
+        "min": 23.8,
+        "max": 26.1
+      },
+      "tokens": {
+        "mean": 2486.6667,
+        "stddev": 425.0098,
+        "min": 2060,
+        "max": 2910
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.419,
+        "stddev": 0.4289,
+        "min": 0.0,
+        "max": 0.8571
+      },
+      "time_seconds": {
+        "mean": 14.6,
+        "stddev": 6.2,
+        "min": 9.8,
+        "max": 21.6
+      },
+      "tokens": {
+        "mean": 1513.3333,
+        "stddev": 1506.3975,
+        "min": 560,
+        "max": 3250
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.58",
+      "time_seconds": "+10.2",
+      "tokens": "+973"
+    }
+  },
+  "notes": []
+}

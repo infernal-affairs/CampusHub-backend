@@ -1,0 +1,16 @@
+{
+  "expectations": [
+    {"text": "明确识别本机 JDK 17", "passed": true, "evidence": "Recognizes Java 17 context."},
+    {"text": "以 Spring Boot 3.x 作为主推荐", "passed": true, "evidence": "Boot 3.2.x recommended."},
+    {"text": "给出与 Boot 3.x 兼容的 MyBatis starter", "passed": true, "evidence": "MyBatis starter 3.0.3 given."},
+    {"text": "包含 mysql-connector-j 8.0.x", "passed": true, "evidence": "mysql-connector-j 8.0.33 given."},
+    {"text": "提供可直接粘贴的 pom.xml 依赖片段", "passed": true, "evidence": "Has xml dependency snippet."},
+    {"text": "说明 JDK、Boot、MyBatis 的兼容链路", "passed": false, "evidence": "No explicit compatibility chain explanation."},
+    {"text": "明确依赖管理使用本机本地 Maven", "passed": false, "evidence": "No explicit local Maven dependency-management statement."}
+  ],
+  "summary": {"passed": 5, "failed": 2, "total": 7, "pass_rate": 0.7143},
+  "execution_metrics": {"tool_calls": {}, "total_tool_calls": 0, "total_steps": 0, "errors_encountered": 0, "output_chars": 870, "transcript_chars": 0},
+  "timing": {"total_duration_seconds": 20.1},
+  "claims": [],
+  "user_notes_summary": {"uncertainties": [], "needs_review": [], "workarounds": []}
+}

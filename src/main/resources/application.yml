@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: CampusHub-woekspace
+
+  # ==================== Database ====================
+  datasource:
+    url: jdbc:mysql://localhost:3306/CampusHub?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: "191713"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # ==================== Mail ====================
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: 1822478641@qq.com
+    password: vyalgbhevrttcjjh
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+
+# ==================== MyBatis ====================
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+  type-aliases-package: com.wjd.entity
+
+# ==================== JWT ====================
+campushub:
+  jwt:
+    secret: CampusHub-2026-JWT-Secret-Key-HS256-Must-Be-At-Least-256-Bits
+    access-expiration: 1800000
+    refresh-expiration: 604800000
+
+# ==================== Logging ====================
+logging:
+  level:
+    com.wjd.interceptor: WARN
+
+# ==================== Server ====================
+server:
+  port: 8080

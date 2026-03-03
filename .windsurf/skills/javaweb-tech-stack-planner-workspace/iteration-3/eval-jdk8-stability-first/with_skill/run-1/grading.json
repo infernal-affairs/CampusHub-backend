@@ -1,0 +1,15 @@
+{
+  "expectations": [
+    {"text": "明确识别 JDK 8", "passed": true, "evidence": "Environment Detection states JDK 8 hard constraint."},
+    {"text": "以 Spring Boot 2.7.x 作为主推荐", "passed": true, "evidence": "Recommended Stack uses Boot 2.7.x primary."},
+    {"text": "不把 Boot 3.x 作为主推荐", "passed": true, "evidence": "Compatibility section says Boot 3.x cannot be primary."},
+    {"text": "包含 MySQL 5.7 兼容性与风险提示", "passed": true, "evidence": "Rationale includes MySQL 5.7 edge-case cautions."},
+    {"text": "说明 Maven 版本兼容并强调本机 Maven", "passed": true, "evidence": "States keep local Maven 3.6.x and optional upgrade."},
+    {"text": "整体策略体现稳定优先而非最新优先", "passed": true, "evidence": "Whole plan is conservative and compatibility-first."}
+  ],
+  "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0},
+  "execution_metrics": {"tool_calls": {}, "total_tool_calls": 0, "total_steps": 0, "errors_encountered": 0, "output_chars": 2490, "transcript_chars": 0},
+  "timing": {"total_duration_seconds": 23.8},
+  "claims": [],
+  "user_notes_summary": {"uncertainties": [], "needs_review": [], "workarounds": []}
+}

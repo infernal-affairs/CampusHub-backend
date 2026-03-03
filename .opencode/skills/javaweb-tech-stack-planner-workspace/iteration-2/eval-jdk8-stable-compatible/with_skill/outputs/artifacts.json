@@ -1,0 +1,22 @@
+{
+  "run_type": "with_skill",
+  "skill_file": "E:/JavaHnist/CampusHub-woekspace/.opencode/skills/javaweb-tech-stack-planner/SKILL.md",
+  "prompt": "I need a stable Java backend stack. Production server is JDK 8, database is mysql 5.7, and local Maven is 3.6.x. Keep the stack conservative and compatibility-first.",
+  "recommendation": {
+    "java": "8",
+    "spring_boot": "2.7.18",
+    "spring_framework": "5.3.x (managed by Boot)",
+    "mybatis": "org.mybatis.spring.boot:mybatis-spring-boot-starter:2.3.1",
+    "mysql": {
+      "server": "5.7",
+      "recommended": "com.mysql:mysql-connector-j:8.0.33",
+      "fallback": "mysql:mysql-connector-java:5.1.49"
+    },
+    "maven": "3.6.x"
+  },
+  "assumptions": [
+    "Production runtime is constrained to JDK 8.",
+    "Compatibility and stability are prioritized over newer feature sets.",
+    "MySQL 5.7 remains the mandatory production database version."
+  ]
+}

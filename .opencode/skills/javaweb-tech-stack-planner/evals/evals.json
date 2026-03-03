@@ -1,0 +1,47 @@
+{
+  "skill_name": "javaweb-tech-stack-planner",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我要做一个 JavaWeb 学生管理系统。我的本机默认环境是 java -version=17，mvn -v=3.9.6，数据库 mysql 8.0。请基于本机默认环境给出技术栈版本建议，包含 spring、springboot、mybatis、mysql、maven，并给出可直接粘贴的 pom.xml 依赖片段。",
+      "expected_output": "基于 JDK17 与本地 Maven 3.9.6 推荐 Boot 3.x 路线，给出兼容性说明与可用 pom 片段。",
+      "files": [],
+      "expectations": [
+        "明确识别本机 JDK 17",
+        "以 Spring Boot 3.x 作为主推荐",
+        "给出与 Boot 3.x 兼容的 MyBatis starter",
+        "包含 mysql-connector-j 8.0.x",
+        "提供可直接粘贴的 pom.xml 依赖片段",
+        "说明 JDK、Boot、MyBatis 的兼容链路",
+        "明确依赖管理使用本机本地 Maven"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "我要一个偏保守、稳定优先的 JavaWeb 后端技术栈。生产环境必须 JDK 8，数据库是 mysql 5.7，本机 Maven 是 3.6.x。请给出兼容性优先方案，不要盲目追新版本，并说明风险。",
+      "expected_output": "给出 Boot 2.7.x 级别的保守方案，包含 mysql 5.7 风险提示与本机 Maven 兼容说明。",
+      "files": [],
+      "expectations": [
+        "明确识别 JDK 8",
+        "以 Spring Boot 2.7.x 作为主推荐",
+        "不把 Boot 3.x 作为主推荐",
+        "包含 MySQL 5.7 兼容性与风险提示",
+        "说明 Maven 版本兼容并强调本机 Maven",
+        "整体策略体现稳定优先而非最新优先"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "帮我规划一个 JavaWeb 技术栈，必须包含 spring、springboot、mybatis、maven、mysql。现在我还不知道本机环境详情，你先给一个可落地默认方案，再告诉我需要执行哪些命令来确认环境后再微调。",
+      "expected_output": "在缺少环境信息时先给可执行默认方案，并列出待确认项与检测命令。",
+      "files": [],
+      "expectations": [
+        "在缺少环境信息时仍给出可执行默认栈",
+        "明确包含 spring、springboot、mybatis、maven、mysql",
+        "列出待确认信息，至少包含 JDK 与 Maven",
+        "给出环境检测命令，如 java -version 与 mvn -v",
+        "给出至少 3 条具体落地步骤"
+      ]
+    }
+  ]
+}

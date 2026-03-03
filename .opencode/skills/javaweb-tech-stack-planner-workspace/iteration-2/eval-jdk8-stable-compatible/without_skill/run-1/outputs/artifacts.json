@@ -1,0 +1,13 @@
+{
+  "java": "8 (source/target 1.8)",
+  "spring_boot": "2.1.18.RELEASE",
+  "mybatis": "3.5.6",
+  "mysql": "5.7 with mysql-connector-java 5.1.49",
+  "maven": "3.6.x",
+  "assumptions": [
+    "Production runtime must remain on JDK 8",
+    "Database server version is MySQL 5.7",
+    "Primary goal is compatibility and operational stability, not latest features",
+    "Dependency upgrades should be conservative and regression-tested"
+  ]
+}

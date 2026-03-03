@@ -1,0 +1,19 @@
+{
+  "java": "17 (default; confirm with java -version)",
+  "spring_boot": "3.2.x (fallback: 2.7.x for JDK 8/11)",
+  "spring_framework": "6.1.x via Spring Boot 3.2.x BOM",
+  "mybatis": "mybatis-spring-boot-starter 3.0.x (fallback: 2.3.x with Boot 2.7.x)",
+  "mysql": "MySQL 8.0.x with mysql-connector-j 8.0.x",
+  "maven": "3.9.x preferred (3.8.6+ acceptable)",
+  "assumptions": [
+    "Local JDK/Maven/MySQL versions are not provided yet",
+    "Need a default stack recommendation first",
+    "Mandatory components: spring, springboot, mybatis, maven, mysql"
+  ],
+  "pending_confirmations": [
+    "java -version",
+    "mvn -v",
+    "mysql --version",
+    "Any hard constraints such as JDK 8/11 only or MySQL 5.7 only"
+  ]
+}

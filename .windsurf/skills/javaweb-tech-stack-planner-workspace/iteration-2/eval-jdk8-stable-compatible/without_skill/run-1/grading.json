@@ -1,0 +1,57 @@
+{
+  "expectations": [
+    {
+      "text": "Explicitly recognizes JDK 8",
+      "passed": true,
+      "evidence": "Check JDK8 mention"
+    },
+    {
+      "text": "Recommends Spring Boot 2.7.x as primary option",
+      "passed": false,
+      "evidence": "Check Boot2.7 recommendation"
+    },
+    {
+      "text": "Does not pick Boot 3.x as primary recommendation",
+      "passed": true,
+      "evidence": "Check primary recommendation not Boot3"
+    },
+    {
+      "text": "Includes MySQL 5.7 compatibility note and risk warning",
+      "passed": true,
+      "evidence": "Check MySQL5.7 risk note"
+    },
+    {
+      "text": "Mentions Maven compatibility and local Maven usage",
+      "passed": true,
+      "evidence": "Check Maven compatibility mention"
+    },
+    {
+      "text": "Frames choices as stability-first, not newest-first",
+      "passed": true,
+      "evidence": "Check stability framing"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 1,
+    "total": 6,
+    "pass_rate": 0.8333
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 0,
+    "total_steps": 0,
+    "errors_encountered": 0,
+    "output_chars": 873,
+    "transcript_chars": 0
+  },
+  "timing": {
+    "total_duration_seconds": 0.0
+  },
+  "claims": [],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  }
+}

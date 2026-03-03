@@ -1,0 +1,12 @@
+{
+  "java": "17",
+  "spring_boot": "3.2.5",
+  "mybatis": "3.0.4",
+  "mysql": "8.0.33 (connector-j line for MySQL 8.0)",
+  "maven": "3.9.6",
+  "assumptions": [
+    "No hard requirement for legacy javax APIs",
+    "No dependency forcing Spring Boot 2.7.x",
+    "Database target is MySQL 8.0"
+  ]
+}

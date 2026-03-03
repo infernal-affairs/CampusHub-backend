@@ -1,0 +1,14 @@
+{
+  "run_type": "without_skill",
+  "prompt": "Help me choose a JavaWeb stack. Must include spring, springboot, mybatis, maven, and mysql. I do not have my local environment details yet, so give a default plan first and tell me what to confirm.",
+  "outputs": [
+    {
+      "path": "E:/JavaHnist/CampusHub-woekspace/.opencode/skills/javaweb-tech-stack-planner-workspace/iteration-2/eval-missing-env-default-plan/without_skill/outputs/result.md",
+      "type": "markdown"
+    },
+    {
+      "path": "E:/JavaHnist/CampusHub-woekspace/.opencode/skills/javaweb-tech-stack-planner-workspace/iteration-2/eval-missing-env-default-plan/without_skill/outputs/artifacts.json",
+      "type": "json"
+    }
+  ]
+}

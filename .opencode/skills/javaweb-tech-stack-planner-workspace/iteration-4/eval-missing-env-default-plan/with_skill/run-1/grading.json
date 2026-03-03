@@ -1,0 +1,14 @@
+{
+  "expectations": [
+    {"text": "在缺少环境信息时仍给出可执行默认栈", "passed": true, "evidence": "Gives runnable default stack."},
+    {"text": "明确包含 spring、springboot、mybatis、maven、mysql", "passed": true, "evidence": "All required technologies explicitly included."},
+    {"text": "列出待确认信息，至少包含 JDK 与 Maven", "passed": true, "evidence": "Pending list includes JDK and Maven."},
+    {"text": "给出环境检测命令，如 java -version 与 mvn -v", "passed": true, "evidence": "Includes both java -version and mvn -v."},
+    {"text": "给出至少 3 条具体落地步骤", "passed": true, "evidence": "Setup includes four concrete steps."}
+  ],
+  "summary": {"passed": 5, "failed": 0, "total": 5, "pass_rate": 1.0},
+  "execution_metrics": {"tool_calls": {}, "total_tool_calls": 0, "total_steps": 0, "errors_encountered": 0, "output_chars": 1550, "transcript_chars": 0},
+  "timing": {"total_duration_seconds": 25.5},
+  "claims": [],
+  "user_notes_summary": {"uncertainties": [], "needs_review": [], "workarounds": []}
+}

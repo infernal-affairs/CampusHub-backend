@@ -1,0 +1,57 @@
+{
+  "expectations": [
+    {
+      "text": "Explicitly recognizes JDK 17",
+      "passed": true,
+      "evidence": "Detected explicit JDK 17 mention."
+    },
+    {
+      "text": "Recommends Spring Boot 3.x as primary option",
+      "passed": true,
+      "evidence": "Detected Boot 3.x recommendation."
+    },
+    {
+      "text": "Includes MyBatis starter compatible with Boot 3.x",
+      "passed": true,
+      "evidence": "Detected MyBatis with Boot 3 compatibility."
+    },
+    {
+      "text": "Includes mysql-connector-j 8.0.x",
+      "passed": true,
+      "evidence": "Detected mysql-connector-j 8.0.x."
+    },
+    {
+      "text": "Provides paste-ready pom dependency snippet",
+      "passed": true,
+      "evidence": "Detected dependency snippet markers."
+    },
+    {
+      "text": "Explains compatibility chain across JDK, Boot, and MyBatis",
+      "passed": true,
+      "evidence": "Detected JDK/Boot/MyBatis compatibility explanation."
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 0,
+    "total": 6,
+    "pass_rate": 1.0
+  },
+  "execution_metrics": {
+    "tool_calls": {},
+    "total_tool_calls": 0,
+    "total_steps": 0,
+    "errors_encountered": 0,
+    "output_chars": 3716,
+    "transcript_chars": 0
+  },
+  "timing": {
+    "total_duration_seconds": 0.0
+  },
+  "claims": [],
+  "user_notes_summary": {
+    "uncertainties": [],
+    "needs_review": [],
+    "workarounds": []
+  }
+}

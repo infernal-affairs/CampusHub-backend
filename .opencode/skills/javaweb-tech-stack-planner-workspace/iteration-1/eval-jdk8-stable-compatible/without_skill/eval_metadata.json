@@ -1,0 +1,13 @@
+{
+  "eval_id": 2,
+  "eval_name": "jdk8-stable-compatible",
+  "prompt": "I need a stable Java backend stack. Production server is JDK 8, database is mysql 5.7, and local Maven is 3.6.x. Keep the stack conservative and compatibility-first.",
+  "assertions": [
+    "Explicitly recognizes JDK 8",
+    "Recommends Spring Boot 2.7.x as primary option",
+    "Does not pick Boot 3.x as primary recommendation",
+    "Includes MySQL 5.7 compatibility note and risk warning",
+    "Mentions Maven compatibility and local Maven usage",
+    "Frames choices as stability-first, not newest-first"
+  ]
+}
