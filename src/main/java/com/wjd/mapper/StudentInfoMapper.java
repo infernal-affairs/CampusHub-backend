@@ -6,6 +6,9 @@ import org.apache.ibatis.annotations.*;
 @Mapper
 public interface StudentInfoMapper {
 
+    @Select("SELECT * FROM student_info WHERE user_id = #{userId}")
+    StudentInfo findByUserId(@Param("userId") Long userId);
+
     @Select("SELECT * FROM student_info WHERE student_no = #{studentNo}")
     StudentInfo findByStudentNo(@Param("studentNo") String studentNo);
 

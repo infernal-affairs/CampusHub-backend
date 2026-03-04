@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wjd.mapper.UserAccountMapper">
+
+    <!-- 管理员分页查询用户列表 -->
+    <select id="listUsers" resultType="com.wjd.entity.UserAccount">
+        SELECT DISTINCT ua.*
+        FROM user_account ua
+        <if test="roleCode != null and roleCode != ''">
+            INNER JOIN user_role ur ON ua.id = ur.user_id
+            INNER JOIN role r ON ur.role_id = r.id
+        </if>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (ua.username LIKE CONCAT('%', #{keyword}, '%')
+                OR ua.real_name LIKE CONCAT('%', #{keyword}, '%')
+                OR ua.email LIKE CONCAT('%', #{keyword}, '%')
+                OR ua.phone LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND ua.status = #{status}
+            </if>
+            <if test="roleCode != null and roleCode != ''">
+                AND r.role_code = #{roleCode}
+            </if>
+        </where>
+        ORDER BY ua.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 管理员查询用户总数 -->
+    <select id="countUsers" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT ua.id)
+        FROM user_account ua
+        <if test="roleCode != null and roleCode != ''">
+            INNER JOIN user_role ur ON ua.id = ur.user_id
+            INNER JOIN role r ON ur.role_id = r.id
+        </if>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (ua.username LIKE CONCAT('%', #{keyword}, '%')
+                OR ua.real_name LIKE CONCAT('%', #{keyword}, '%')
+                OR ua.email LIKE CONCAT('%', #{keyword}, '%')
+                OR ua.phone LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND ua.status = #{status}
+            </if>
+            <if test="roleCode != null and roleCode != ''">
+                AND r.role_code = #{roleCode}
+            </if>
+        </where>
+    </select>
+
+</mapper>

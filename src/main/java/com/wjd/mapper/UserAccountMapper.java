@@ -4,9 +4,13 @@ import com.wjd.entity.UserAccount;
 import org.apache.ibatis.annotations.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Mapper
 public interface UserAccountMapper {
+
+    @Select("SELECT * FROM user_account WHERE id = #{id}")
+    UserAccount findById(@Param("id") Long id);
 
     @Select("SELECT * FROM user_account WHERE username = #{account} OR phone = #{account} OR email = #{account} LIMIT 1")
     UserAccount findByAccount(@Param("account") String account);
@@ -44,4 +48,19 @@ public interface UserAccountMapper {
 
     @Update("UPDATE user_account SET password = #{password} WHERE id = #{id}")
     void updatePassword(@Param("id") Long id, @Param("password") String password);
+
+    @Update("UPDATE user_account SET nickname = #{nickname}, phone = #{phone}, avatar = #{avatar}, " +
+            "gender = #{gender}, real_name = #{realName} WHERE id = #{id}")
+    void updateProfile(UserAccount user);
+
+    // 管理员查询 - 使用 XML mapper 实现动态 SQL
+    List<UserAccount> listUsers(@Param("keyword") String keyword,
+                                @Param("status") Integer status,
+                                @Param("roleCode") String roleCode,
+                                @Param("offset") int offset,
+                                @Param("limit") int limit);
+
+    Long countUsers(@Param("keyword") String keyword,
+                    @Param("status") Integer status,
+                    @Param("roleCode") String roleCode);
 }
