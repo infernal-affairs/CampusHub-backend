@@ -14,4 +14,6 @@ public interface AdminUserService {
     Result<Void> assignRole(Long userId, AssignRoleRequest request);
 
     Result<Void> revokeRole(Long userId, String roleCode);
+
+    Result<Void> resetPassword(Long userId);
 }

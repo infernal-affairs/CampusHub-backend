@@ -17,9 +17,26 @@ public class LoginInterceptor implements HandlerInterceptor {
     @Autowired
     private JwtUtils jwtUtils;
 
+    // 公开 GET 接口：无需登录也可访问，有 token 则解析
+    private boolean isPublicGet(HttpServletRequest request) {
+        if (!"GET".equalsIgnoreCase(request.getMethod())) return false;
+        String path = request.getRequestURI();
+        return "/api/categories".equals(path)
+                || "/api/activities".equals(path)
+                || path.matches("/api/activities/\\d+")
+                || "/api/announcements".equals(path)
+                || path.matches("/api/activities/\\d+/feedback")
+                || path.matches("/api/activities/\\d+/feedback/stats");
+    }
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String authorization = request.getHeader("Authorization");
+
+        // 公开 GET 接口：无 token 直接放行，有 token 则尝试解析
+        if (isPublicGet(request) && (authorization == null || authorization.isBlank())) {
+            return true;
+        }
 
         if (authorization == null || authorization.isBlank()) {
             response.setStatus(401);
@@ -37,6 +54,16 @@ public class LoginInterceptor implements HandlerInterceptor {
         }
 
         Claims claims = jwtUtils.parseToken(token);
+
+        // 仅允许 Access Token 用于接口鉴权，拒绝 Refresh Token
+        String tokenType = claims.get("type", String.class);
+        if (!"access".equals(tokenType)) {
+            response.setStatus(401);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"code\":401,\"message\":\"令牌类型无效\"}");
+            return false;
+        }
+
         Long userId = Long.parseLong(claims.getSubject());
         @SuppressWarnings("unchecked")
         List<String> roles = claims.get("roles", List.class);

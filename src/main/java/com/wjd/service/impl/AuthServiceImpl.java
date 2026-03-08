@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+
 import java.util.List;
 import java.util.Random;
 
@@ -65,27 +65,21 @@ public class AuthServiceImpl implements AuthService {
             return Result.error("账号或密码错误");
         }
 
-        // 检查账户状态
-        if (user.getStatus() == 0) {
-            return Result.error("账号未激活，请先完成邮箱验证");
-        }
-        if (user.getStatus() == 3) {
-            return Result.error("账号已被禁用，请联系管理员");
-        }
-        if (user.getStatus() == 2) {
-            if (user.getLockTime() != null) {
-                LocalDateTime unlockTime = user.getLockTime().plusMinutes(30);
-                if (LocalDateTime.now().isBefore(unlockTime)) {
-                    String unlockTimeStr = unlockTime.format(DateTimeFormatter.ofPattern("HH:mm"));
-                    return Result.error("账号已被锁定，请在 " + unlockTimeStr + " 后再试");
-                } else {
-                    // 自动解锁
-                    userAccountMapper.updateStatus(user.getId(), 1);
-                    userAccountMapper.resetLoginFailCount(user.getId());
-                    user.setStatus(1);
-                    user.setLoginFailCount(0);
-                }
+        // 处理锁定状态的自动解锁（不提前暴露账户存在性）
+        if (user.getStatus() == 2 && user.getLockTime() != null) {
+            LocalDateTime unlockTime = user.getLockTime().plusMinutes(30);
+            if (LocalDateTime.now().isAfter(unlockTime)) {
+                // 锁定已过期，自动解锁
+                userAccountMapper.updateStatus(user.getId(), 1);
+                userAccountMapper.resetLoginFailCount(user.getId());
+                user.setStatus(1);
+                user.setLoginFailCount(0);
             }
+        }
+
+        // 账户状态异常（未激活/锁定/禁用）统一返回通用错误，不暴露账户存在性
+        if (user.getStatus() != 1) {
+            return Result.error("账号或密码错误");
         }
 
         // 校验密码

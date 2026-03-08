@@ -59,6 +59,15 @@ public class AdminUserController {
         return adminUserService.assignRole(id, request);
     }
 
+    @PutMapping("/{id}/reset-password")
+    public Result<Void> resetPassword(@PathVariable Long id) {
+        List<String> roles = CurrentUserHolder.getRoles();
+        if (roles == null || !roles.contains("ADMIN")) {
+            return Result.error(403, "无权限访问");
+        }
+        return adminUserService.resetPassword(id);
+    }
+
     @DeleteMapping("/{id}/roles/{roleCode}")
     public Result<Void> revokeRole(@PathVariable Long id, @PathVariable String roleCode) {
         List<String> roles = CurrentUserHolder.getRoles();

@@ -1,0 +1,29 @@
+package com.wjd.dto;
+
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class ActivityResponse {
+
+    private Long id;
+    private String title;
+    private String description;
+    private Integer categoryId;
+    private String categoryName;
+    private String location;
+    private LocalDateTime startTime;
+    private LocalDateTime endTime;
+    private LocalDateTime registrationStart;
+    private LocalDateTime registrationEnd;
+    private Integer maxParticipants;
+    private Integer currentParticipants;
+    private String status;
+    private String rejectReason;
+    private String posterUrl;
+    private Long creatorId;
+    private String creatorName;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+}

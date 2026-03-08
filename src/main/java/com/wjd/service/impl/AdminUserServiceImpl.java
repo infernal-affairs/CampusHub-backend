@@ -35,6 +35,9 @@ public class AdminUserServiceImpl implements AdminUserService {
     private AdminInfoMapper adminInfoMapper;
 
     @Autowired
+    private com.wjd.mapper.StudentInfoMapper studentInfoMapper;
+
+    @Autowired
     private UserServiceImpl userService;
 
     @Override
@@ -186,6 +189,23 @@ public class AdminUserServiceImpl implements AdminUserService {
             adminInfoMapper.deleteByUserId(userId);
         }
 
+        return Result.success();
+    }
+
+    @Override
+    public Result<Void> resetPassword(Long userId) {
+        UserAccount user = userAccountMapper.findById(userId);
+        if (user == null) {
+            return Result.error("用户不存在");
+        }
+        // 重置为默认密码：如有学号取后6位，否则用 "Abc123456"
+        String defaultPwd = "Abc123456";
+        com.wjd.entity.StudentInfo si = studentInfoMapper.findByUserId(userId);
+        if (si != null && si.getStudentNo() != null && si.getStudentNo().length() >= 6) {
+            defaultPwd = si.getStudentNo().substring(si.getStudentNo().length() - 6);
+        }
+        String hashed = org.mindrot.jbcrypt.BCrypt.hashpw(defaultPwd, org.mindrot.jbcrypt.BCrypt.gensalt());
+        userAccountMapper.updatePassword(userId, hashed);
         return Result.success();
     }
 }

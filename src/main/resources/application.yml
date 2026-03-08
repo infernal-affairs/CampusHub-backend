@@ -1,6 +1,6 @@
 spring:
   application:
-    name: CampusHub-woekspace
+    name: CampusHub-workspace
 
   # ==================== Database ====================
   datasource:

@@ -119,6 +119,9 @@ public class UserServiceImpl implements UserService {
         response.setStatus(user.getStatus());
         response.setLoginFailCount(user.getLoginFailCount());
         response.setLockTime(user.getLockTime());
+        if (user.getStatus() == 2 && user.getLockTime() != null) {
+            response.setUnlockTime(user.getLockTime().plusMinutes(30));
+        }
         response.setCreatedAt(user.getCreatedAt());
 
         // 角色列表

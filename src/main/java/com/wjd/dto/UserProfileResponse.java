@@ -19,6 +19,7 @@ public class UserProfileResponse {
     private Integer status;
     private Integer loginFailCount;
     private LocalDateTime lockTime;
+    private LocalDateTime unlockTime;
     private List<String> roles;
     private LocalDateTime createdAt;
 

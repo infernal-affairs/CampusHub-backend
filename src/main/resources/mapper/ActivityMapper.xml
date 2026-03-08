@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wjd.mapper.ActivityMapper">
+
+    <!-- 公共活动列表（仅显示已通过审核的活动） -->
+    <select id="listPublic" resultType="com.wjd.entity.Activity">
+        SELECT * FROM activity
+        <where>
+            deleted = 0
+            AND status IN ('APPROVED', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'FINISHED')
+            <if test="categoryId != null">
+                AND category_id = #{categoryId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%')
+                OR description LIKE CONCAT('%', #{keyword}, '%')
+                OR location LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPublic" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM activity
+        <where>
+            deleted = 0
+            AND status IN ('APPROVED', 'REGISTRATION_CLOSED', 'IN_PROGRESS', 'FINISHED')
+            <if test="categoryId != null">
+                AND category_id = #{categoryId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%')
+                OR description LIKE CONCAT('%', #{keyword}, '%')
+                OR location LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+</mapper>

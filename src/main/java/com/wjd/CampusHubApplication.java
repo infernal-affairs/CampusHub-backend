@@ -4,10 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class CampusHubWoekspaceApplication {
+public class CampusHubApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(CampusHubWoekspaceApplication.class, args);
+        SpringApplication.run(CampusHubApplication.class, args);
     }
 
 }

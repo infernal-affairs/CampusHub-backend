@@ -1,0 +1,263 @@
+package com.wjd.service.impl;
+
+import com.wjd.common.Result;
+import com.wjd.dto.*;
+import com.wjd.entity.Activity;
+import com.wjd.entity.ActivityCategory;
+import com.wjd.entity.UserAccount;
+import com.wjd.mapper.ActivityCategoryMapper;
+import com.wjd.mapper.ActivityMapper;
+import com.wjd.mapper.UserAccountMapper;
+import com.wjd.service.ActivityService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class ActivityServiceImpl implements ActivityService {
+
+    @Autowired
+    private ActivityMapper activityMapper;
+
+    @Autowired
+    private ActivityCategoryMapper categoryMapper;
+
+    @Autowired
+    private UserAccountMapper userAccountMapper;
+
+    @Override
+    public Result<ActivityResponse> create(ActivityRequest request, Long creatorId) {
+        if (request.getEndTime().isBefore(request.getStartTime())) {
+            return Result.error("活动结束时间不能早于开始时间");
+        }
+        if (request.getCategoryId() != null) {
+            ActivityCategory cat = categoryMapper.findById(request.getCategoryId());
+            if (cat == null || cat.getEnabled() != 1) {
+                return Result.error("活动分类不存在或已停用");
+            }
+        }
+
+        Activity activity = new Activity();
+        activity.setTitle(request.getTitle());
+        activity.setDescription(request.getDescription());
+        activity.setCategoryId(request.getCategoryId());
+        activity.setLocation(request.getLocation());
+        activity.setStartTime(request.getStartTime());
+        activity.setEndTime(request.getEndTime());
+        activity.setRegistrationStart(request.getRegistrationStart());
+        activity.setRegistrationEnd(request.getRegistrationEnd());
+        activity.setMaxParticipants(request.getMaxParticipants() != null ? request.getMaxParticipants() : 0);
+        activity.setStatus("DRAFT");
+        activity.setCreatorId(creatorId);
+
+        activityMapper.insert(activity);
+        return Result.success(buildResponse(activity));
+    }
+
+    @Override
+    public Result<ActivityResponse> update(Long id, ActivityRequest request, Long currentUserId) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        if (!activity.getCreatorId().equals(currentUserId)) {
+            return Result.error("只能编辑自己创建的活动");
+        }
+        // Only DRAFT and REJECTED can be edited
+        if (!"DRAFT".equals(activity.getStatus()) && !"REJECTED".equals(activity.getStatus())) {
+            return Result.error("当前状态不允许编辑");
+        }
+        if (request.getEndTime().isBefore(request.getStartTime())) {
+            return Result.error("活动结束时间不能早于开始时间");
+        }
+
+        activity.setTitle(request.getTitle());
+        activity.setDescription(request.getDescription());
+        activity.setCategoryId(request.getCategoryId());
+        activity.setLocation(request.getLocation());
+        activity.setStartTime(request.getStartTime());
+        activity.setEndTime(request.getEndTime());
+        activity.setRegistrationStart(request.getRegistrationStart());
+        activity.setRegistrationEnd(request.getRegistrationEnd());
+        activity.setMaxParticipants(request.getMaxParticipants() != null ? request.getMaxParticipants() : 0);
+
+        activityMapper.update(activity);
+        return Result.success(buildResponse(activity));
+    }
+
+    @Override
+    public Result<Void> delete(Long id, Long currentUserId) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        if (!activity.getCreatorId().equals(currentUserId)) {
+            return Result.error("只能删除自己创建的活动");
+        }
+        // Only DRAFT can be deleted; or no registrations
+        if (!"DRAFT".equals(activity.getStatus()) && !"REJECTED".equals(activity.getStatus())) {
+            return Result.error("当前状态不允许删除");
+        }
+        activityMapper.softDelete(id);
+        return Result.success();
+    }
+
+    @Override
+    public Result<Void> submit(Long id, Long currentUserId) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        if (!activity.getCreatorId().equals(currentUserId)) {
+            return Result.error("只能提交自己创建的活动");
+        }
+        if (!"DRAFT".equals(activity.getStatus()) && !"REJECTED".equals(activity.getStatus())) {
+            return Result.error("只有草稿或被驳回的活动才能提交审核");
+        }
+        activityMapper.updateStatus(id, "PENDING_AUDIT");
+        return Result.success();
+    }
+
+    @Override
+    public Result<Void> withdraw(Long id, Long currentUserId) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        if (!activity.getCreatorId().equals(currentUserId)) {
+            return Result.error("只能下架自己创建的活动");
+        }
+        if (!"APPROVED".equals(activity.getStatus())) {
+            return Result.error("只有已通过的活动才能下架");
+        }
+        activityMapper.updateStatus(id, "DRAFT");
+        return Result.success();
+    }
+
+    @Override
+    public Result<ActivityResponse> getDetail(Long id) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        return Result.success(buildResponse(activity));
+    }
+
+    @Override
+    public Result<List<ActivityResponse>> listByCreator(Long creatorId) {
+        List<Activity> activities = activityMapper.findByCreatorId(creatorId);
+        List<ActivityResponse> list = activities.stream()
+                .map(this::buildResponse)
+                .collect(Collectors.toList());
+        return Result.success(list);
+    }
+
+    @Override
+    public Result<PageResponse<ActivityResponse>> listPublic(ActivityQuery query) {
+        int offset = (query.getPageNum() - 1) * query.getPageSize();
+        int limit = query.getPageSize();
+
+        Long total = activityMapper.countPublic(query.getCategoryId(), query.getKeyword());
+        List<Activity> activities = activityMapper.listPublic(
+                query.getCategoryId(), query.getKeyword(), offset, limit);
+
+        List<ActivityResponse> records = activities.stream()
+                .map(this::buildResponse)
+                .collect(Collectors.toList());
+
+        return Result.success(PageResponse.of(records, total, query.getPageNum(), query.getPageSize()));
+    }
+
+    @Override
+    public Result<PageResponse<ActivityResponse>> listPendingAudit(int pageNum, int pageSize) {
+        List<Activity> all = activityMapper.findPendingAudit();
+        int total = all.size();
+        int from = Math.min((pageNum - 1) * pageSize, total);
+        int to = Math.min(from + pageSize, total);
+        List<ActivityResponse> records = all.subList(from, to).stream()
+                .map(this::buildResponse)
+                .collect(Collectors.toList());
+        return Result.success(PageResponse.of(records, (long) total, pageNum, pageSize));
+    }
+
+    @Override
+    public Result<Void> approve(Long id) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        if (!"PENDING_AUDIT".equals(activity.getStatus())) {
+            return Result.error("只有待审核的活动才能通过");
+        }
+        activityMapper.updateStatus(id, "APPROVED");
+        return Result.success();
+    }
+
+    @Override
+    public Result<Void> reject(Long id, String reason) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        if (!"PENDING_AUDIT".equals(activity.getStatus())) {
+            return Result.error("只有待审核的活动才能驳回");
+        }
+        if (reason == null || reason.isBlank()) {
+            return Result.error("驳回理由不能为空");
+        }
+        activityMapper.updateStatusWithReason(id, "REJECTED", reason);
+        return Result.success();
+    }
+
+    @Override
+    public Result<Void> forceWithdraw(Long id) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        if ("DRAFT".equals(activity.getStatus()) || "REJECTED".equals(activity.getStatus())) {
+            return Result.error("该活动无需下架");
+        }
+        activityMapper.updateStatus(id, "DRAFT");
+        return Result.success();
+    }
+
+    private ActivityResponse buildResponse(Activity activity) {
+        ActivityResponse resp = new ActivityResponse();
+        resp.setId(activity.getId());
+        resp.setTitle(activity.getTitle());
+        resp.setDescription(activity.getDescription());
+        resp.setCategoryId(activity.getCategoryId());
+        resp.setLocation(activity.getLocation());
+        resp.setStartTime(activity.getStartTime());
+        resp.setEndTime(activity.getEndTime());
+        resp.setRegistrationStart(activity.getRegistrationStart());
+        resp.setRegistrationEnd(activity.getRegistrationEnd());
+        resp.setMaxParticipants(activity.getMaxParticipants());
+        resp.setCurrentParticipants(activity.getCurrentParticipants());
+        resp.setStatus(activity.getStatus());
+        resp.setRejectReason(activity.getRejectReason());
+        resp.setPosterUrl(activity.getPosterUrl());
+        resp.setCreatorId(activity.getCreatorId());
+        resp.setCreatedAt(activity.getCreatedAt());
+        resp.setUpdatedAt(activity.getUpdatedAt());
+
+        // Enrich category name
+        if (activity.getCategoryId() != null) {
+            ActivityCategory cat = categoryMapper.findById(activity.getCategoryId());
+            if (cat != null) {
+                resp.setCategoryName(cat.getName());
+            }
+        }
+
+        // Enrich creator name
+        UserAccount creator = userAccountMapper.findById(activity.getCreatorId());
+        if (creator != null) {
+            resp.setCreatorName(creator.getNickname() != null ? creator.getNickname() : creator.getUsername());
+        }
+
+        return resp;
+    }
+}

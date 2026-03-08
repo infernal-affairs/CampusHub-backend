@@ -1,0 +1,58 @@
+package com.wjd.mapper;
+
+import com.wjd.entity.Activity;
+import org.apache.ibatis.annotations.*;
+
+import java.util.List;
+
+@Mapper
+public interface ActivityMapper {
+
+    @Select("SELECT * FROM activity WHERE id = #{id} AND deleted = 0")
+    Activity findById(@Param("id") Long id);
+
+    @Insert("INSERT INTO activity (title, description, category_id, location, start_time, end_time, " +
+            "registration_start, registration_end, max_participants, current_participants, status, " +
+            "creator_id, version, deleted) " +
+            "VALUES (#{title}, #{description}, #{categoryId}, #{location}, #{startTime}, #{endTime}, " +
+            "#{registrationStart}, #{registrationEnd}, #{maxParticipants}, 0, #{status}, " +
+            "#{creatorId}, 0, 0)")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insert(Activity activity);
+
+    @Update("UPDATE activity SET title = #{title}, description = #{description}, category_id = #{categoryId}, " +
+            "location = #{location}, start_time = #{startTime}, end_time = #{endTime}, " +
+            "registration_start = #{registrationStart}, registration_end = #{registrationEnd}, " +
+            "max_participants = #{maxParticipants} WHERE id = #{id} AND deleted = 0")
+    void update(Activity activity);
+
+    @Update("UPDATE activity SET status = #{status} WHERE id = #{id} AND deleted = 0")
+    void updateStatus(@Param("id") Long id, @Param("status") String status);
+
+    @Update("UPDATE activity SET status = #{status}, reject_reason = #{reason} WHERE id = #{id} AND deleted = 0")
+    void updateStatusWithReason(@Param("id") Long id, @Param("status") String status, @Param("reason") String reason);
+
+    @Update("UPDATE activity SET deleted = 1 WHERE id = #{id}")
+    void softDelete(@Param("id") Long id);
+
+    // Dynamic queries in XML
+    List<Activity> listPublic(@Param("categoryId") Integer categoryId,
+                              @Param("keyword") String keyword,
+                              @Param("offset") int offset,
+                              @Param("limit") int limit);
+
+    Long countPublic(@Param("categoryId") Integer categoryId,
+                     @Param("keyword") String keyword);
+
+    @Select("SELECT * FROM activity WHERE creator_id = #{creatorId} AND deleted = 0 ORDER BY created_at DESC")
+    List<Activity> findByCreatorId(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT * FROM activity WHERE status = 'PENDING_AUDIT' AND deleted = 0 ORDER BY created_at ASC")
+    List<Activity> findPendingAudit();
+
+    @Update("UPDATE activity SET current_participants = current_participants + 1 WHERE id = #{id} AND deleted = 0")
+    void incrementParticipants(@Param("id") Long id);
+
+    @Update("UPDATE activity SET current_participants = GREATEST(current_participants - 1, 0) WHERE id = #{id} AND deleted = 0")
+    void decrementParticipants(@Param("id") Long id);
+}
