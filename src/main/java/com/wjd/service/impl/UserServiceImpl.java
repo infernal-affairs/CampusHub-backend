@@ -136,7 +136,12 @@ public class UserServiceImpl implements UserService {
                 response.setClassName(student.getClassName());
                 response.setEnrollmentYear(student.getEnrollmentYear());
                 if (student.getEnrollmentYear() != null) {
-                    response.setGrade(LocalDate.now().getYear() - student.getEnrollmentYear() + 1);
+                    // 学年计算：9月前属于上一学年，9月及之后属于当前学年
+                    int currentYear = LocalDate.now().getYear();
+                    int currentMonth = LocalDate.now().getMonthValue();
+                    int academicYear = currentMonth >= 9 ? currentYear : currentYear - 1;
+                    int grade = academicYear - student.getEnrollmentYear() + 1;
+                    response.setGrade(Math.max(1, Math.min(4, grade)));
                 }
             }
         }

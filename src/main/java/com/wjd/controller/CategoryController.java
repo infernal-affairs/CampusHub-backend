@@ -19,8 +19,8 @@ public class CategoryController {
     private CategoryService categoryService;
 
     @GetMapping
-    public Result<List<ActivityCategory>> listEnabled() {
-        return categoryService.listEnabled();
+    public Result<List<ActivityCategory>> list() {
+        return categoryService.listAll();
     }
 
     @PostMapping
@@ -48,5 +48,14 @@ public class CategoryController {
             return Result.error(403, "无权限访问");
         }
         return categoryService.updateStatus(id, enabled);
+    }
+
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Integer id) {
+        List<String> roles = CurrentUserHolder.getRoles();
+        if (roles == null || !roles.contains("ADMIN")) {
+            return Result.error(403, "无权限访问");
+        }
+        return categoryService.delete(id);
     }
 }

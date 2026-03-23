@@ -13,14 +13,14 @@ CREATE TABLE IF NOT EXISTS activity_category (
 
 -- Pre-seed categories
 INSERT IGNORE INTO activity_category (name, icon, color, sort_order, enabled) VALUES
-('Academic Lecture', 'book-open', '#3B82F6', 1, 1),
-('Competition', 'trophy', '#F59E0B', 2, 1),
-('Volunteer', 'heart', '#EF4444', 3, 1),
-('Sports', 'dumbbell', '#10B981', 4, 1),
-('Club', 'users', '#8B5CF6', 5, 1),
-('Career', 'briefcase', '#6366F1', 6, 1),
-('Culture', 'palette', '#EC4899', 7, 1),
-('Other', 'grid', '#6B7280', 8, 1);
+('学术讲座', 'book-open', '#3B82F6', 1, 1),
+('竞赛比赛', 'trophy', '#F59E0B', 2, 1),
+('志愿公益', 'heart', '#EF4444', 3, 1),
+('体育运动', 'dumbbell', '#10B981', 4, 1),
+('社团活动', 'users', '#8B5CF6', 5, 1),
+('就业招聘', 'briefcase', '#6366F1', 6, 1),
+('文化艺术', 'palette', '#EC4899', 7, 1),
+('其他', 'grid', '#6B7280', 8, 1);
 
 -- Activity
 CREATE TABLE IF NOT EXISTS activity (

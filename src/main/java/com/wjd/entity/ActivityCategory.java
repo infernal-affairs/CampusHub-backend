@@ -9,6 +9,7 @@ public class ActivityCategory {
 
     private Integer id;
     private String name;
+    private String description;
     private String icon;
     private String color;
     private Integer sortOrder;

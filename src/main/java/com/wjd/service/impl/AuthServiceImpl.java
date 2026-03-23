@@ -77,7 +77,15 @@ public class AuthServiceImpl implements AuthService {
             }
         }
 
-        // 账户状态异常（未激活/锁定/禁用）统一返回通用错误，不暴露账户存在性
+        // 账户状态检查
+        if (user.getStatus() == 3) {
+            return Result.error("该账户已被禁用，请联系管理员");
+        }
+        if (user.getStatus() == 2) {
+            long remaining = java.time.Duration.between(LocalDateTime.now(),
+                    user.getLockTime().plusMinutes(30)).toMinutes();
+            return Result.error("账号已被锁定，请" + Math.max(1, remaining) + "分钟后再试");
+        }
         if (user.getStatus() != 1) {
             return Result.error("账号或密码错误");
         }

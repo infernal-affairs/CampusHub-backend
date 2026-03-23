@@ -33,15 +33,43 @@ public class StatsServiceImpl implements StatsService {
     public Result<Map<String, Object>> adminDashboard() {
         Map<String, Object> data = new HashMap<>();
         data.put("totalUsers", statsMapper.totalUsers());
-        data.put("userCountByRole", statsMapper.userCountByRole());
         data.put("totalActivities", statsMapper.totalActivities());
-        data.put("activityCountByStatus", statsMapper.activityCountByStatus());
+        data.put("totalRegistrations", statsMapper.totalRegistrations());
+        data.put("totalCheckins", statsMapper.totalCheckins());
+        data.put("pendingAuditCount", statsMapper.pendingAuditCount());
+        data.put("inProgressCount", statsMapper.inProgressCount());
+        data.put("avgRating", Math.round(statsMapper.avgRating() * 10) / 10.0);
+        data.put("organizerCount", statsMapper.organizerCount());
+
+        // categoryStats: [{categoryName, count}]
+        List<Map<String, Object>> catRaw = statsMapper.activityByCategory();
+        List<Map<String, Object>> categoryStats = new java.util.ArrayList<>();
+        for (Map<String, Object> m : catRaw) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("categoryName", m.get("category"));
+            item.put("count", m.get("cnt"));
+            categoryStats.add(item);
+        }
+        data.put("categoryStats", categoryStats);
+
+        // statusStats: [{status, count}]
+        List<Map<String, Object>> statusRaw = statsMapper.activityCountByStatus();
+        List<Map<String, Object>> statusStats = new java.util.ArrayList<>();
+        for (Map<String, Object> m : statusRaw) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("status", m.get("status"));
+            item.put("count", m.get("cnt"));
+            statusStats.add(item);
+        }
+        data.put("statusStats", statusStats);
+
+        data.put("recentActivities", statsMapper.recentActivities());
+        data.put("topActivities", statsMapper.topActivities());
+        data.put("userCountByRole", statsMapper.userCountByRole());
         data.put("newUsersThisMonth", statsMapper.newUsersThisMonth());
         data.put("newActivitiesThisMonth", statsMapper.newActivitiesThisMonth());
         data.put("activityTrend30d", statsMapper.activityTrend30d());
         data.put("registrationTrend30d", statsMapper.registrationTrend30d());
-        data.put("activityByCategory", statsMapper.activityByCategory());
-        data.put("topActivities", statsMapper.topActivities());
         data.put("userStatusDistribution", statsMapper.userStatusDistribution());
         return Result.success(data);
     }

@@ -17,4 +17,6 @@ public interface CategoryService {
     Result<Void> update(Integer id, CategoryRequest request);
 
     Result<Void> updateStatus(Integer id, Integer enabled);
+
+    Result<Void> delete(Integer id);
 }

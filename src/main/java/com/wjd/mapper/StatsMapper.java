@@ -45,6 +45,31 @@ public interface StatsMapper {
     @Select("SELECT status, COUNT(*) AS cnt FROM user_account GROUP BY status")
     List<Map<String, Object>> userStatusDistribution();
 
+    @Select("SELECT COUNT(*) FROM activity_registration WHERE status = 'REGISTERED'")
+    int totalRegistrations();
+
+    @Select("SELECT COUNT(*) FROM activity_checkin")
+    int totalCheckins();
+
+    @Select("SELECT COUNT(*) FROM activity WHERE deleted = 0 AND status = 'PENDING_AUDIT'")
+    int pendingAuditCount();
+
+    @Select("SELECT COUNT(*) FROM activity WHERE deleted = 0 AND status = 'IN_PROGRESS'")
+    int inProgressCount();
+
+    @Select("SELECT COALESCE(AVG(rating), 0) FROM activity_feedback")
+    double avgRating();
+
+    @Select("SELECT COUNT(DISTINCT creator_id) FROM activity WHERE deleted = 0")
+    int organizerCount();
+
+    @Select("SELECT a.id, a.title, ac.name AS categoryName, " +
+            "(SELECT COUNT(*) FROM activity_registration r WHERE r.activity_id = a.id AND r.status = 'REGISTERED') AS registrationCount, " +
+            "(SELECT COUNT(*) FROM activity_checkin c WHERE c.activity_id = a.id) AS checkinCount " +
+            "FROM activity a LEFT JOIN activity_category ac ON a.category_id = ac.id " +
+            "WHERE a.deleted = 0 ORDER BY a.created_at DESC LIMIT 10")
+    List<Map<String, Object>> recentActivities();
+
     // ==================== Organizer Stats ====================
 
     @Select("SELECT COUNT(*) FROM activity WHERE creator_id = #{creatorId} AND deleted = 0")

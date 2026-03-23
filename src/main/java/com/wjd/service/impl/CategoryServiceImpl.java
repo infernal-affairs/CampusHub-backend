@@ -33,6 +33,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
         ActivityCategory category = new ActivityCategory();
         category.setName(request.getName());
+        category.setDescription(request.getDescription());
         category.setIcon(request.getIcon());
         category.setColor(request.getColor());
         category.setSortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0);
@@ -52,6 +53,7 @@ public class CategoryServiceImpl implements CategoryService {
             return Result.error("分类名称已存在");
         }
         existing.setName(request.getName());
+        existing.setDescription(request.getDescription());
         existing.setIcon(request.getIcon());
         existing.setColor(request.getColor());
         if (request.getSortOrder() != null) {
@@ -71,6 +73,20 @@ public class CategoryServiceImpl implements CategoryService {
             return Result.error("无效的状态值");
         }
         categoryMapper.updateEnabled(id, enabled);
+        return Result.success();
+    }
+
+    @Override
+    public Result<Void> delete(Integer id) {
+        ActivityCategory existing = categoryMapper.findById(id);
+        if (existing == null) {
+            return Result.error("分类不存在");
+        }
+        int count = categoryMapper.countActivitiesByCategoryId(id);
+        if (count > 0) {
+            return Result.error("该分类下有 " + count + " 个活动，无法删除，请先移除相关活动");
+        }
+        categoryMapper.deleteById(id);
         return Result.success();
     }
 }
