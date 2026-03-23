@@ -24,6 +24,7 @@ public class ActivityResponse {
     private String posterUrl;
     private Long creatorId;
     private String creatorName;
+    private String department;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

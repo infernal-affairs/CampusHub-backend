@@ -24,4 +24,5 @@ public class ActivityRequest {
     private LocalDateTime registrationStart;
     private LocalDateTime registrationEnd;
     private Integer maxParticipants;
+    private String posterUrl;
 }

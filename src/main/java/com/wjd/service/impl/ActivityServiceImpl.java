@@ -7,7 +7,9 @@ import com.wjd.entity.ActivityCategory;
 import com.wjd.entity.UserAccount;
 import com.wjd.mapper.ActivityCategoryMapper;
 import com.wjd.mapper.ActivityMapper;
+import com.wjd.mapper.OrganizerInfoMapper;
 import com.wjd.mapper.UserAccountMapper;
+import com.wjd.entity.OrganizerInfo;
 import com.wjd.service.ActivityService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,9 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Autowired
     private UserAccountMapper userAccountMapper;
+
+    @Autowired
+    private OrganizerInfoMapper organizerInfoMapper;
 
     @Override
     public Result<ActivityResponse> create(ActivityRequest request, Long creatorId) {
@@ -49,6 +54,7 @@ public class ActivityServiceImpl implements ActivityService {
         activity.setRegistrationStart(request.getRegistrationStart());
         activity.setRegistrationEnd(request.getRegistrationEnd());
         activity.setMaxParticipants(request.getMaxParticipants() != null ? request.getMaxParticipants() : 0);
+        activity.setPosterUrl(request.getPosterUrl());
         activity.setStatus("DRAFT");
         activity.setCreatorId(creatorId);
 
@@ -82,6 +88,7 @@ public class ActivityServiceImpl implements ActivityService {
         activity.setRegistrationStart(request.getRegistrationStart());
         activity.setRegistrationEnd(request.getRegistrationEnd());
         activity.setMaxParticipants(request.getMaxParticipants() != null ? request.getMaxParticipants() : 0);
+        activity.setPosterUrl(request.getPosterUrl());
 
         activityMapper.update(activity);
         return Result.success(buildResponse(activity));
@@ -96,8 +103,8 @@ public class ActivityServiceImpl implements ActivityService {
         if (!activity.getCreatorId().equals(currentUserId)) {
             return Result.error("只能删除自己创建的活动");
         }
-        // Only DRAFT can be deleted; or no registrations
-        if (!"DRAFT".equals(activity.getStatus()) && !"REJECTED".equals(activity.getStatus())) {
+        String st = activity.getStatus();
+        if (!"DRAFT".equals(st) && !"REJECTED".equals(st) && !"FINISHED".equals(st) && !"CANCELLED".equals(st)) {
             return Result.error("当前状态不允许删除");
         }
         activityMapper.softDelete(id);
@@ -129,10 +136,11 @@ public class ActivityServiceImpl implements ActivityService {
         if (!activity.getCreatorId().equals(currentUserId)) {
             return Result.error("只能下架自己创建的活动");
         }
-        if (!"APPROVED".equals(activity.getStatus())) {
-            return Result.error("只有已通过的活动才能下架");
+        String st = activity.getStatus();
+        if (!"APPROVED".equals(st) && !"IN_PROGRESS".equals(st) && !"REGISTRATION_CLOSED".equals(st) && !"PENDING_AUDIT".equals(st)) {
+            return Result.error("当前状态不允许下架");
         }
-        activityMapper.updateStatus(id, "DRAFT");
+        activityMapper.updateStatus(id, "CANCELLED");
         return Result.success();
     }
 
@@ -252,12 +260,35 @@ public class ActivityServiceImpl implements ActivityService {
             }
         }
 
-        // Enrich creator name
+        // Enrich creator name & department
         UserAccount creator = userAccountMapper.findById(activity.getCreatorId());
         if (creator != null) {
             resp.setCreatorName(creator.getNickname() != null ? creator.getNickname() : creator.getUsername());
         }
+        OrganizerInfo orgInfo = organizerInfoMapper.findByUserId(activity.getCreatorId());
+        if (orgInfo != null && orgInfo.getDepartment() != null) {
+            resp.setDepartment(orgInfo.getDepartment());
+        }
 
         return resp;
+    }
+
+    @Override
+    public Result<Void> adminDelete(Long id) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        activityMapper.softDelete(id);
+        return Result.success();
+    }
+
+    @Override
+    public Result<List<ActivityResponse>> listAllForAdmin() {
+        List<Activity> activities = activityMapper.findAll();
+        List<ActivityResponse> list = activities.stream()
+                .map(this::buildResponse)
+                .collect(Collectors.toList());
+        return Result.success(list);
     }
 }

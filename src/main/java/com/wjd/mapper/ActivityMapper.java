@@ -13,17 +13,17 @@ public interface ActivityMapper {
 
     @Insert("INSERT INTO activity (title, description, category_id, location, start_time, end_time, " +
             "registration_start, registration_end, max_participants, current_participants, status, " +
-            "creator_id, version, deleted) " +
+            "poster_url, creator_id, version, deleted) " +
             "VALUES (#{title}, #{description}, #{categoryId}, #{location}, #{startTime}, #{endTime}, " +
             "#{registrationStart}, #{registrationEnd}, #{maxParticipants}, 0, #{status}, " +
-            "#{creatorId}, 0, 0)")
+            "#{posterUrl}, #{creatorId}, 0, 0)")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Activity activity);
 
     @Update("UPDATE activity SET title = #{title}, description = #{description}, category_id = #{categoryId}, " +
             "location = #{location}, start_time = #{startTime}, end_time = #{endTime}, " +
             "registration_start = #{registrationStart}, registration_end = #{registrationEnd}, " +
-            "max_participants = #{maxParticipants} WHERE id = #{id} AND deleted = 0")
+            "max_participants = #{maxParticipants}, poster_url = #{posterUrl} WHERE id = #{id} AND deleted = 0")
     void update(Activity activity);
 
     @Update("UPDATE activity SET status = #{status} WHERE id = #{id} AND deleted = 0")
@@ -49,6 +49,9 @@ public interface ActivityMapper {
 
     @Select("SELECT * FROM activity WHERE status = 'PENDING_AUDIT' AND deleted = 0 ORDER BY created_at ASC")
     List<Activity> findPendingAudit();
+
+    @Select("SELECT * FROM activity WHERE deleted = 0 ORDER BY created_at DESC")
+    List<Activity> findAll();
 
     @Update("UPDATE activity SET current_participants = current_participants + 1 WHERE id = #{id} AND deleted = 0")
     void incrementParticipants(@Param("id") Long id);

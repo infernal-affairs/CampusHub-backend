@@ -18,6 +18,15 @@ public class AdminActivityController {
     @Autowired
     private ActivityService activityService;
 
+    @GetMapping
+    public Result<java.util.List<ActivityResponse>> listAll() {
+        List<String> roles = CurrentUserHolder.getRoles();
+        if (roles == null || !roles.contains("ADMIN")) {
+            return Result.error(403, "无权限访问");
+        }
+        return activityService.listAllForAdmin();
+    }
+
     @GetMapping("/pending")
     public Result<PageResponse<ActivityResponse>> listPending(
             @RequestParam(defaultValue = "1") Integer pageNum,
@@ -55,5 +64,14 @@ public class AdminActivityController {
             return Result.error(403, "无权限访问");
         }
         return activityService.forceWithdraw(id);
+    }
+
+    @DeleteMapping("/{id}")
+    public Result<Void> deleteActivity(@PathVariable Long id) {
+        List<String> roles = CurrentUserHolder.getRoles();
+        if (roles == null || !roles.contains("ADMIN")) {
+            return Result.error(403, "无权限访问");
+        }
+        return activityService.adminDelete(id);
     }
 }

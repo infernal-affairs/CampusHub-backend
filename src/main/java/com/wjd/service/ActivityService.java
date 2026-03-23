@@ -28,4 +28,8 @@ public interface ActivityService {
     Result<Void> reject(Long id, String reason);
 
     Result<Void> forceWithdraw(Long id);
+
+    Result<java.util.List<ActivityResponse>> listAllForAdmin();
+
+    Result<Void> adminDelete(Long id);
 }
