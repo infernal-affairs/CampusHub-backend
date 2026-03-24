@@ -1,14 +1,17 @@
 package com.wjd.service.impl;
 
 import com.wjd.common.Result;
+import com.wjd.dto.RegistrationRequest;
 import com.wjd.dto.RegistrationResponse;
 import com.wjd.entity.*;
 import com.wjd.mapper.*;
+import com.wjd.service.NotificationService;
 import com.wjd.service.RegistrationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -31,9 +34,18 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Autowired
     private StudentInfoMapper studentInfoMapper;
 
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
+    private ActivityQuestionMapper questionMapper;
+
+    @Autowired
+    private RegistrationAnswerMapper answerMapper;
+
     @Override
     @Transactional
-    public Result<RegistrationResponse> register(Long activityId, Long userId) {
+    public Result<RegistrationResponse> register(Long activityId, Long userId, RegistrationRequest request) {
         Activity activity = activityMapper.findById(activityId);
         if (activity == null) {
             return Result.error("活动不存在");
@@ -44,31 +56,23 @@ public class RegistrationServiceImpl implements RegistrationService {
 
         // 幂等：检查是否已报名
         ActivityRegistration existing = registrationMapper.findByActivityAndUser(activityId, userId);
-        if (existing != null && "REGISTERED".equals(existing.getStatus())) {
+        if (existing != null && ("REGISTERED".equals(existing.getStatus()) || "PENDING_REVIEW".equals(existing.getStatus()))) {
             return Result.error("您已报名该活动");
         }
 
-        // 人数限制
-        if (activity.getMaxParticipants() > 0) {
-            int current = registrationMapper.countByActivityId(activityId);
-            if (current >= activity.getMaxParticipants()) {
-                return Result.error("报名名额已满");
-            }
-        }
-
-        // 生成签到验证码
+        // 生成签到验证码（审核通过后可用）
         String checkinCode = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
 
         ActivityRegistration reg;
-        if (existing != null && "CANCELLED".equals(existing.getStatus())) {
-            // 重新报名：更新已取消的记录
+        if (existing != null && ("CANCELLED".equals(existing.getStatus()) || "REJECTED".equals(existing.getStatus()))) {
+            // 重新报名：更新已取消/已拒绝的记录
             registrationMapper.reRegister(activityId, userId, checkinCode);
             reg = registrationMapper.findByActivityAndUser(activityId, userId);
         } else {
             reg = new ActivityRegistration();
             reg.setActivityId(activityId);
             reg.setUserId(userId);
-            reg.setStatus("REGISTERED");
+            reg.setStatus("PENDING_REVIEW");
             reg.setCheckinCode(checkinCode);
             try {
                 registrationMapper.insert(reg);
@@ -77,8 +81,42 @@ public class RegistrationServiceImpl implements RegistrationService {
             }
         }
 
-        // 更新活动当前报名人数
-        activityMapper.incrementParticipants(activityId);
+        // Save answers if activity has questions
+        List<ActivityQuestion> questions = questionMapper.findByActivityId(activityId);
+        if (questions != null && !questions.isEmpty()) {
+            List<RegistrationRequest.AnswerItem> answers = request != null ? request.getAnswers() : null;
+            if (answers == null || answers.isEmpty()) {
+                return Result.error("请回答报名问题");
+            }
+            for (ActivityQuestion q : questions) {
+                if (q.getRequired() != null && q.getRequired() == 1) {
+                    boolean answered = answers.stream().anyMatch(a ->
+                            q.getId().equals(a.getQuestionId()) && a.getAnswerText() != null && !a.getAnswerText().isBlank());
+                    if (!answered) {
+                        return Result.error("请回答必填问题：" + q.getQuestionText());
+                    }
+                }
+            }
+            for (RegistrationRequest.AnswerItem a : answers) {
+                RegistrationAnswer ra = new RegistrationAnswer();
+                ra.setRegistrationId(reg.getId());
+                ra.setQuestionId(a.getQuestionId());
+                ra.setAnswerText(a.getAnswerText());
+                answerMapper.insert(ra);
+            }
+        }
+
+        // Notify registrant: pending review
+        notificationService.send(userId, "报名已提交",
+                "您已提交活动【" + activity.getTitle() + "】的报名申请，请等待组织者审核。",
+                "REGISTRATION", activityId);
+
+        // Notify organizer: new application
+        UserAccount registrant = userAccountMapper.findById(userId);
+        String registrantName = registrant != null ? (registrant.getNickname() != null ? registrant.getNickname() : registrant.getUsername()) : "未知用户";
+        notificationService.send(activity.getCreatorId(), "新报名待审核",
+                "用户【" + registrantName + "】申请报名您的活动【" + activity.getTitle() + "】，请前往报名审核处理。",
+                "REGISTRATION", activityId);
 
         return Result.success(buildResponse(reg, activity));
     }
@@ -87,12 +125,15 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Transactional
     public Result<Void> cancel(Long activityId, Long userId) {
         ActivityRegistration reg = registrationMapper.findByActivityAndUser(activityId, userId);
-        if (reg == null || !"REGISTERED".equals(reg.getStatus())) {
+        if (reg == null || (!"REGISTERED".equals(reg.getStatus()) && !"PENDING_REVIEW".equals(reg.getStatus()))) {
             return Result.error("您未报名该活动");
         }
 
+        boolean wasApproved = "REGISTERED".equals(reg.getStatus());
         registrationMapper.cancel(activityId, userId, "CANCELLED");
-        activityMapper.decrementParticipants(activityId);
+        if (wasApproved) {
+            activityMapper.decrementParticipants(activityId);
+        }
         return Result.success();
     }
 
@@ -132,6 +173,14 @@ public class RegistrationServiceImpl implements RegistrationService {
         }
         if (!activity.getCreatorId().equals(organizerId)) {
             return Result.error("只有活动创建者可以进行签到核销");
+        }
+
+        // Check if check-in code has expired (5 min after activity start)
+        if (activity.getStartTime() != null) {
+            LocalDateTime expiry = activity.getStartTime().plusMinutes(5);
+            if (LocalDateTime.now().isAfter(expiry)) {
+                return Result.error("签到码已过期，请使用学号补签");
+            }
         }
 
         ActivityRegistration reg = registrationMapper.findByCheckinCode(code);
@@ -192,6 +241,65 @@ public class RegistrationServiceImpl implements RegistrationService {
     }
 
     @Override
+    @Transactional
+    public Result<Void> approveRegistration(Long registrationId, Long organizerId) {
+        ActivityRegistration reg = registrationMapper.findById(registrationId);
+        if (reg == null) {
+            return Result.error("报名记录不存在");
+        }
+        if (!"PENDING_REVIEW".equals(reg.getStatus())) {
+            return Result.error("该报名不在待审核状态");
+        }
+        Activity activity = activityMapper.findById(reg.getActivityId());
+        if (activity == null || !activity.getCreatorId().equals(organizerId)) {
+            return Result.error("无权操作");
+        }
+
+        // Check capacity
+        if (activity.getMaxParticipants() > 0) {
+            int current = registrationMapper.countByActivityId(reg.getActivityId());
+            if (current >= activity.getMaxParticipants()) {
+                return Result.error("报名名额已满，无法通过更多报名");
+            }
+        }
+
+        registrationMapper.updateStatus(registrationId, "REGISTERED");
+        activityMapper.incrementParticipants(reg.getActivityId());
+
+        // Notify user
+        notificationService.send(reg.getUserId(), "报名审核通过",
+                "恭喜！您报名的活动【" + activity.getTitle() + "】已通过审核，请按时参加。",
+                "REGISTRATION_APPROVED", reg.getActivityId());
+
+        return Result.success();
+    }
+
+    @Override
+    @Transactional
+    public Result<Void> rejectRegistration(Long registrationId, Long organizerId) {
+        ActivityRegistration reg = registrationMapper.findById(registrationId);
+        if (reg == null) {
+            return Result.error("报名记录不存在");
+        }
+        if (!"PENDING_REVIEW".equals(reg.getStatus())) {
+            return Result.error("该报名不在待审核状态");
+        }
+        Activity activity = activityMapper.findById(reg.getActivityId());
+        if (activity == null || !activity.getCreatorId().equals(organizerId)) {
+            return Result.error("无权操作");
+        }
+
+        registrationMapper.updateStatus(registrationId, "REJECTED");
+
+        // Notify user
+        notificationService.send(reg.getUserId(), "报名未通过",
+                "很遗憾，您报名的活动【" + activity.getTitle() + "】未通过审核。",
+                "REGISTRATION_REJECTED", reg.getActivityId());
+
+        return Result.success();
+    }
+
+    @Override
     public Result<List<RegistrationResponse>> getMyRegistrations(Long userId) {
         List<ActivityRegistration> regs = registrationMapper.findByUserId(userId);
         List<RegistrationResponse> responses = regs.stream()
@@ -221,7 +329,25 @@ public class RegistrationServiceImpl implements RegistrationService {
         StudentInfo si = studentInfoMapper.findByUserId(reg.getUserId());
         if (si != null) {
             resp.setStudentNo(si.getStudentNo());
+            resp.setClassName(si.getClassName());
+            resp.setEnrollmentYear(si.getEnrollmentYear());
         }
+
+        // Enrich check-in info
+        ActivityCheckin checkin = checkinMapper.findByActivityAndUser(reg.getActivityId(), reg.getUserId());
+        if (checkin != null) {
+            resp.setCheckedIn(true);
+            resp.setCheckinTime(checkin.getCheckinTime());
+            resp.setCheckinType(checkin.getCheckinType());
+        } else {
+            resp.setCheckedIn(false);
+        }
+
+        // Enrich answers
+        if (reg.getId() != null) {
+            resp.setAnswers(answerMapper.findByRegistrationId(reg.getId()));
+        }
+
         return resp;
     }
 }

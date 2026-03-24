@@ -1,6 +1,7 @@
 package com.wjd.controller;
 
 import com.wjd.common.Result;
+import com.wjd.dto.RegistrationRequest;
 import com.wjd.dto.RegistrationResponse;
 import com.wjd.service.RegistrationService;
 import com.wjd.utils.CurrentUserHolder;
@@ -18,9 +19,10 @@ public class RegistrationController {
     private RegistrationService registrationService;
 
     @PostMapping("/{activityId}/register")
-    public Result<RegistrationResponse> register(@PathVariable Long activityId) {
+    public Result<RegistrationResponse> register(@PathVariable Long activityId,
+                                                  @RequestBody(required = false) RegistrationRequest request) {
         Long userId = CurrentUserHolder.getUserId();
-        return registrationService.register(activityId, userId);
+        return registrationService.register(activityId, userId, request);
     }
 
     @DeleteMapping("/{activityId}/register")
@@ -78,5 +80,25 @@ public class RegistrationController {
     public Result<List<RegistrationResponse>> getMyRegistrations() {
         Long userId = CurrentUserHolder.getUserId();
         return registrationService.getMyRegistrations(userId);
+    }
+
+    @PutMapping("/registrations/{registrationId}/approve")
+    public Result<Void> approveRegistration(@PathVariable Long registrationId) {
+        List<String> roles = CurrentUserHolder.getRoles();
+        if (roles == null || !roles.contains("ORGANIZER")) {
+            return Result.error(403, "仅组织者可审核报名");
+        }
+        Long organizerId = CurrentUserHolder.getUserId();
+        return registrationService.approveRegistration(registrationId, organizerId);
+    }
+
+    @PutMapping("/registrations/{registrationId}/reject")
+    public Result<Void> rejectRegistration(@PathVariable Long registrationId) {
+        List<String> roles = CurrentUserHolder.getRoles();
+        if (roles == null || !roles.contains("ORGANIZER")) {
+            return Result.error(403, "仅组织者可审核报名");
+        }
+        Long organizerId = CurrentUserHolder.getUserId();
+        return registrationService.rejectRegistration(registrationId, organizerId);
     }
 }

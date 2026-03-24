@@ -105,6 +105,38 @@ CREATE TABLE IF NOT EXISTS operation_log (
     KEY idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';
 
+-- ==================== 活动报名问题表 ====================
+CREATE TABLE IF NOT EXISTS activity_question (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    activity_id BIGINT NOT NULL COMMENT '活动ID',
+    question_text VARCHAR(500) NOT NULL COMMENT '问题内容',
+    sort_order INT DEFAULT 0 COMMENT '排序',
+    required TINYINT DEFAULT 1 COMMENT '是否必填 1是0否',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_activity_id (activity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='活动报名问题表';
+
+-- ==================== 报名问题回答表 ====================
+CREATE TABLE IF NOT EXISTS registration_answer (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    registration_id BIGINT NOT NULL COMMENT '报名记录ID',
+    question_id BIGINT NOT NULL COMMENT '问题ID',
+    answer_text TEXT COMMENT '回答内容',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_registration_id (registration_id),
+    KEY idx_question_id (question_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报名问题回答表';
+
+-- ==================== 公告已读记录表 ====================
+CREATE TABLE IF NOT EXISTS user_announcement_read (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    announcement_id BIGINT NOT NULL COMMENT '公告ID',
+    read_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '阅读时间',
+    UNIQUE KEY uk_user_announcement (user_id, announcement_id),
+    KEY idx_user_id (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公告已读记录表';
+
 -- ==================== 初始化角色数据 ====================
 INSERT INTO role (role_code, role_name, description) VALUES
 ('STUDENT', '普通学生', '校园活动参与者，可报名、签到、评价活动'),

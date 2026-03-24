@@ -1,8 +1,10 @@
 package com.wjd.dto;
 
+import com.wjd.entity.ActivityQuestion;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class ActivityResponse {
@@ -27,4 +29,5 @@ public class ActivityResponse {
     private String department;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private List<ActivityQuestion> questions;
 }

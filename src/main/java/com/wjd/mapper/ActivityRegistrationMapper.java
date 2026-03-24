@@ -20,10 +20,10 @@ public interface ActivityRegistrationMapper {
             "WHERE activity_id = #{activityId} AND user_id = #{userId}")
     void cancel(@Param("activityId") Long activityId, @Param("userId") Long userId, @Param("status") String status);
 
-    @Select("SELECT * FROM activity_registration WHERE activity_id = #{activityId} AND status = 'REGISTERED' ORDER BY registered_at ASC")
+    @Select("SELECT * FROM activity_registration WHERE activity_id = #{activityId} AND status != 'CANCELLED' ORDER BY registered_at ASC")
     List<ActivityRegistration> findByActivityId(@Param("activityId") Long activityId);
 
-    @Select("SELECT * FROM activity_registration WHERE user_id = #{userId} AND status = 'REGISTERED' ORDER BY registered_at DESC")
+    @Select("SELECT * FROM activity_registration WHERE user_id = #{userId} AND status != 'CANCELLED' ORDER BY registered_at DESC")
     List<ActivityRegistration> findByUserId(@Param("userId") Long userId);
 
     @Select("SELECT COUNT(*) FROM activity_registration WHERE activity_id = #{activityId} AND status = 'REGISTERED'")
@@ -32,7 +32,18 @@ public interface ActivityRegistrationMapper {
     @Select("SELECT * FROM activity_registration WHERE checkin_code = #{code} AND status = 'REGISTERED'")
     ActivityRegistration findByCheckinCode(@Param("code") String code);
 
-    @Update("UPDATE activity_registration SET status = 'REGISTERED', checkin_code = #{checkinCode}, " +
+    @Update("UPDATE activity_registration SET status = 'PENDING_REVIEW', checkin_code = #{checkinCode}, " +
             "cancelled_at = NULL, registered_at = NOW() WHERE activity_id = #{activityId} AND user_id = #{userId}")
     void reRegister(@Param("activityId") Long activityId, @Param("userId") Long userId, @Param("checkinCode") String checkinCode);
+
+    @Update("UPDATE activity_registration SET status = #{status} WHERE id = #{id}")
+    void updateStatus(@Param("id") Long id, @Param("status") String status);
+
+    @Select("SELECT COUNT(*) FROM activity_registration ar " +
+            "INNER JOIN activity a ON ar.activity_id = a.id " +
+            "WHERE a.creator_id = #{creatorId} AND a.deleted = 0 AND ar.status = 'PENDING_REVIEW'")
+    int countPendingByCreator(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT * FROM activity_registration WHERE id = #{id}")
+    ActivityRegistration findById(@Param("id") Long id);
 }

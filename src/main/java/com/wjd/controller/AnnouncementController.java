@@ -9,7 +9,9 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/announcements")
@@ -17,6 +19,9 @@ public class AnnouncementController {
 
     @Autowired
     private AnnouncementService announcementService;
+
+    @Autowired
+    private com.wjd.mapper.AnnouncementReadMapper announcementReadMapper;
 
     @GetMapping
     public Result<List<Announcement>> listActive() {
@@ -67,5 +72,28 @@ public class AnnouncementController {
             return Result.error(403, "无权限访问");
         }
         return announcementService.delete(id);
+    }
+
+    @GetMapping("/unread-count")
+    public Result<Map<String, Object>> unreadCount() {
+        Long userId = CurrentUserHolder.getUserId();
+        int count = announcementReadMapper.countUnreadByUser(userId);
+        Map<String, Object> data = new HashMap<>();
+        data.put("unreadCount", count);
+        return Result.success(data);
+    }
+
+    @PutMapping("/{id}/read")
+    public Result<Void> markRead(@PathVariable Long id) {
+        Long userId = CurrentUserHolder.getUserId();
+        announcementReadMapper.markRead(userId, id);
+        return Result.success();
+    }
+
+    @PutMapping("/read-all")
+    public Result<Void> markAllRead() {
+        Long userId = CurrentUserHolder.getUserId();
+        announcementReadMapper.markAllRead(userId);
+        return Result.success();
     }
 }

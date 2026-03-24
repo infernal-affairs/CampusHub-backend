@@ -7,10 +7,13 @@ import com.wjd.entity.ActivityCategory;
 import com.wjd.entity.UserAccount;
 import com.wjd.mapper.ActivityCategoryMapper;
 import com.wjd.mapper.ActivityMapper;
+import com.wjd.mapper.ActivityQuestionMapper;
 import com.wjd.mapper.OrganizerInfoMapper;
 import com.wjd.mapper.UserAccountMapper;
+import com.wjd.mapper.UserRoleMapper;
 import com.wjd.entity.OrganizerInfo;
 import com.wjd.service.ActivityService;
+import com.wjd.service.NotificationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -31,6 +34,15 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Autowired
     private OrganizerInfoMapper organizerInfoMapper;
+
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
+    private UserRoleMapper userRoleMapper;
+
+    @Autowired
+    private ActivityQuestionMapper questionMapper;
 
     @Override
     public Result<ActivityResponse> create(ActivityRequest request, Long creatorId) {
@@ -59,6 +71,10 @@ public class ActivityServiceImpl implements ActivityService {
         activity.setCreatorId(creatorId);
 
         activityMapper.insert(activity);
+
+        // Save questions if provided
+        saveQuestions(activity.getId(), request.getQuestions());
+
         return Result.success(buildResponse(activity));
     }
 
@@ -91,7 +107,28 @@ public class ActivityServiceImpl implements ActivityService {
         activity.setPosterUrl(request.getPosterUrl());
 
         activityMapper.update(activity);
+
+        // Update questions
+        saveQuestions(activity.getId(), request.getQuestions());
+
         return Result.success(buildResponse(activity));
+    }
+
+    private void saveQuestions(Long activityId, java.util.List<String> questions) {
+        questionMapper.deleteByActivityId(activityId);
+        if (questions != null && !questions.isEmpty()) {
+            for (int i = 0; i < questions.size(); i++) {
+                String q = questions.get(i);
+                if (q != null && !q.isBlank()) {
+                    com.wjd.entity.ActivityQuestion aq = new com.wjd.entity.ActivityQuestion();
+                    aq.setActivityId(activityId);
+                    aq.setQuestionText(q.trim());
+                    aq.setSortOrder(i);
+                    aq.setRequired(1);
+                    questionMapper.insert(aq);
+                }
+            }
+        }
     }
 
     @Override
@@ -124,6 +161,15 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("只有草稿或被驳回的活动才能提交审核");
         }
         activityMapper.updateStatus(id, "PENDING_AUDIT");
+
+        // Notify all admins
+        List<Long> adminIds = userRoleMapper.findUserIdsByRoleCode("ADMIN");
+        for (Long adminId : adminIds) {
+            notificationService.send(adminId, "新活动待审核",
+                    "组织者提交了活动【" + activity.getTitle() + "】，请及时审核。",
+                    "ACTIVITY_AUDIT", activity.getId());
+        }
+
         return Result.success();
     }
 
@@ -200,6 +246,12 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("只有待审核的活动才能通过");
         }
         activityMapper.updateStatus(id, "APPROVED");
+
+        // Notify organizer
+        notificationService.send(activity.getCreatorId(), "活动审核通过",
+                "您的活动【" + activity.getTitle() + "】已通过审核，即将上线。",
+                "ACTIVITY_APPROVED", activity.getId());
+
         return Result.success();
     }
 
@@ -216,6 +268,12 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("驳回理由不能为空");
         }
         activityMapper.updateStatusWithReason(id, "REJECTED", reason);
+
+        // Notify organizer
+        notificationService.send(activity.getCreatorId(), "活动审核未通过",
+                "您的活动【" + activity.getTitle() + "】未通过审核，原因：" + reason,
+                "ACTIVITY_REJECTED", activity.getId());
+
         return Result.success();
     }
 
@@ -265,6 +323,9 @@ public class ActivityServiceImpl implements ActivityService {
         if (creator != null) {
             resp.setCreatorName(creator.getNickname() != null ? creator.getNickname() : creator.getUsername());
         }
+        // Enrich questions
+        resp.setQuestions(questionMapper.findByActivityId(activity.getId()));
+
         OrganizerInfo orgInfo = organizerInfoMapper.findByUserId(activity.getCreatorId());
         if (orgInfo != null && orgInfo.getDepartment() != null) {
             resp.setDepartment(orgInfo.getDepartment());

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class ActivityRequest {
@@ -25,4 +26,5 @@ public class ActivityRequest {
     private LocalDateTime registrationEnd;
     private Integer maxParticipants;
     private String posterUrl;
+    private List<String> questions;
 }

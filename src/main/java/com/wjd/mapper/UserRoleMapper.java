@@ -17,4 +17,7 @@ public interface UserRoleMapper {
 
     @Delete("DELETE FROM user_role WHERE user_id = #{userId} AND role_id = #{roleId}")
     int deleteByUserIdAndRoleId(@Param("userId") Long userId, @Param("roleId") Integer roleId);
+
+    @Select("SELECT ur.user_id FROM user_role ur INNER JOIN role r ON ur.role_id = r.id WHERE r.role_code = #{roleCode}")
+    List<Long> findUserIdsByRoleCode(@Param("roleCode") String roleCode);
 }
