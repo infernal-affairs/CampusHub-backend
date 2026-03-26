@@ -79,6 +79,23 @@ public class StatsServiceImpl implements StatsService {
         Map<String, Object> data = new HashMap<>();
         data.put("totalActivities", statsMapper.countByCreator(creatorId));
         data.put("totalParticipants", statsMapper.totalParticipantsByCreator(creatorId));
+        data.put("totalRegistrations", statsMapper.totalRegistrationsByCreator(creatorId));
+        data.put("totalCheckins", statsMapper.totalCheckinsByCreator(creatorId));
+        data.put("avgRating", Math.round(statsMapper.avgRatingByCreator(creatorId) * 10) / 10.0);
+        data.put("pendingReviewCount", statsMapper.totalPendingReviewByCreator(creatorId));
+
+        // Status breakdown
+        List<Map<String, Object>> statusRaw = statsMapper.activityStatusByCreator(creatorId);
+        List<Map<String, Object>> statusStats = new java.util.ArrayList<>();
+        for (Map<String, Object> m : statusRaw) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("status", m.get("status"));
+            item.put("count", m.get("cnt"));
+            statusStats.add(item);
+        }
+        data.put("statusStats", statusStats);
+
+        // Per-activity details
         data.put("activityList", statsMapper.activityStatsByCreator(creatorId));
         return Result.success(data);
     }

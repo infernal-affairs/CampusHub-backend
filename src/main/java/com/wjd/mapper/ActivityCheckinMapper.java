@@ -21,4 +21,7 @@ public interface ActivityCheckinMapper {
 
     @Select("SELECT * FROM activity_checkin WHERE activity_id = #{activityId} ORDER BY checkin_time ASC")
     List<ActivityCheckin> findByActivityId(@Param("activityId") Long activityId);
+
+    @Delete("DELETE FROM activity_checkin WHERE activity_id = #{activityId} AND user_id = #{userId}")
+    void deleteByActivityAndUser(@Param("activityId") Long activityId, @Param("userId") Long userId);
 }

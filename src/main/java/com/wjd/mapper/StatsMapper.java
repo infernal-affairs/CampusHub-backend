@@ -78,8 +78,36 @@ public interface StatsMapper {
     @Select("SELECT COALESCE(SUM(current_participants), 0) FROM activity WHERE creator_id = #{creatorId} AND deleted = 0")
     int totalParticipantsByCreator(@Param("creatorId") Long creatorId);
 
-    @Select("SELECT a.id, a.title, a.current_participants, a.max_participants, " +
-            "(SELECT COUNT(*) FROM activity_checkin c WHERE c.activity_id = a.id) AS checkin_count " +
+    @Select("SELECT a.id, a.title, a.status AS activity_status, a.current_participants, a.max_participants, a.start_time, a.location, " +
+            "(SELECT COUNT(*) FROM activity_registration r WHERE r.activity_id = a.id AND r.status = 'REGISTERED') AS reg_count, " +
+            "(SELECT COUNT(*) FROM activity_registration r WHERE r.activity_id = a.id AND r.status = 'PENDING_REVIEW') AS pending_count, " +
+            "(SELECT COUNT(*) FROM activity_checkin c WHERE c.activity_id = a.id) AS checkin_count, " +
+            "(SELECT COALESCE(AVG(f.rating), 0) FROM activity_feedback f WHERE f.activity_id = a.id) AS avg_rating, " +
+            "(SELECT COUNT(*) FROM activity_feedback f WHERE f.activity_id = a.id) AS feedback_count " +
             "FROM activity a WHERE a.creator_id = #{creatorId} AND a.deleted = 0 ORDER BY a.created_at DESC")
     List<Map<String, Object>> activityStatsByCreator(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT COALESCE(SUM(sub.reg_count), 0) FROM (" +
+            "SELECT (SELECT COUNT(*) FROM activity_registration r WHERE r.activity_id = a.id AND r.status = 'REGISTERED') AS reg_count " +
+            "FROM activity a WHERE a.creator_id = #{creatorId} AND a.deleted = 0) sub")
+    int totalRegistrationsByCreator(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT COALESCE(SUM(sub.ck_count), 0) FROM (" +
+            "SELECT (SELECT COUNT(*) FROM activity_checkin c WHERE c.activity_id = a.id) AS ck_count " +
+            "FROM activity a WHERE a.creator_id = #{creatorId} AND a.deleted = 0) sub")
+    int totalCheckinsByCreator(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT COALESCE(AVG(f.rating), 0) FROM activity_feedback f " +
+            "INNER JOIN activity a ON f.activity_id = a.id " +
+            "WHERE a.creator_id = #{creatorId} AND a.deleted = 0")
+    double avgRatingByCreator(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT a.status, COUNT(*) AS cnt FROM activity a " +
+            "WHERE a.creator_id = #{creatorId} AND a.deleted = 0 GROUP BY a.status")
+    List<Map<String, Object>> activityStatusByCreator(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT COALESCE(SUM(sub.pending), 0) FROM (" +
+            "SELECT (SELECT COUNT(*) FROM activity_registration r WHERE r.activity_id = a.id AND r.status = 'PENDING_REVIEW') AS pending " +
+            "FROM activity a WHERE a.creator_id = #{creatorId} AND a.deleted = 0) sub")
+    int totalPendingReviewByCreator(@Param("creatorId") Long creatorId);
 }

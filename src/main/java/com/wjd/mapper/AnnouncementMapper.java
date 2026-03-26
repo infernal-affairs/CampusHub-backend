@@ -14,7 +14,7 @@ public interface AnnouncementMapper {
     @Select("SELECT * FROM announcement WHERE status = 1 AND (expire_time IS NULL OR expire_time > NOW()) ORDER BY pinned DESC, sort_order ASC, created_at DESC")
     List<Announcement> findActive();
 
-    @Select("SELECT * FROM announcement ORDER BY created_at DESC")
+    @Select("SELECT * FROM announcement ORDER BY pinned DESC, created_at DESC")
     List<Announcement> findAll();
 
     @Insert("INSERT INTO announcement (title, content, type, pinned, status, expire_time, sort_order, creator_id) " +

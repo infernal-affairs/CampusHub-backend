@@ -13,7 +13,7 @@ public interface NotificationMapper {
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Notification notification);
 
-    @Select("SELECT * FROM notification WHERE user_id = #{userId} ORDER BY created_at DESC")
+    @Select("SELECT * FROM notification WHERE user_id = #{userId} ORDER BY is_read ASC, created_at DESC")
     List<Notification> findByUserId(@Param("userId") Long userId);
 
     @Select("SELECT COUNT(*) FROM notification WHERE user_id = #{userId} AND is_read = 0")

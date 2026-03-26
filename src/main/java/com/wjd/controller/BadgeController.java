@@ -39,6 +39,7 @@ public class BadgeController {
         if (roles != null && roles.contains("ORGANIZER")) {
             int pendingRegs = registrationMapper.countPendingByCreator(userId);
             badges.put("pendingRegistrations", pendingRegs > 0);
+            badges.put("pendingByActivity", registrationMapper.countPendingGroupByActivity(userId));
         }
 
         return Result.success(badges);

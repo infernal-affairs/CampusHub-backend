@@ -111,13 +111,6 @@ public class RegistrationServiceImpl implements RegistrationService {
                 "您已提交活动【" + activity.getTitle() + "】的报名申请，请等待组织者审核。",
                 "REGISTRATION", activityId);
 
-        // Notify organizer: new application
-        UserAccount registrant = userAccountMapper.findById(userId);
-        String registrantName = registrant != null ? (registrant.getNickname() != null ? registrant.getNickname() : registrant.getUsername()) : "未知用户";
-        notificationService.send(activity.getCreatorId(), "新报名待审核",
-                "用户【" + registrantName + "】申请报名您的活动【" + activity.getTitle() + "】，请前往报名审核处理。",
-                "REGISTRATION", activityId);
-
         return Result.success(buildResponse(reg, activity));
     }
 
@@ -134,6 +127,10 @@ public class RegistrationServiceImpl implements RegistrationService {
         if (wasApproved) {
             activityMapper.decrementParticipants(activityId);
         }
+
+        // 删除该用户的签到记录（如果已签到）
+        checkinMapper.deleteByActivityAndUser(activityId, userId);
+
         return Result.success();
     }
 

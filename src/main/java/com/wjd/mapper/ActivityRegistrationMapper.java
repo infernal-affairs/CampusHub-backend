@@ -4,6 +4,7 @@ import com.wjd.entity.ActivityRegistration;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface ActivityRegistrationMapper {
@@ -46,4 +47,10 @@ public interface ActivityRegistrationMapper {
 
     @Select("SELECT * FROM activity_registration WHERE id = #{id}")
     ActivityRegistration findById(@Param("id") Long id);
+
+    @Select("SELECT ar.activity_id, COUNT(*) AS pending_count FROM activity_registration ar " +
+            "INNER JOIN activity a ON ar.activity_id = a.id " +
+            "WHERE a.creator_id = #{creatorId} AND a.deleted = 0 AND ar.status = 'PENDING_REVIEW' " +
+            "GROUP BY ar.activity_id")
+    List<Map<String, Object>> countPendingGroupByActivity(@Param("creatorId") Long creatorId);
 }
