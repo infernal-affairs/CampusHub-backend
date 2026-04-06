@@ -17,4 +17,6 @@ public interface NotificationService {
     Result<Void> markRead(Long id, Long userId);
 
     Result<Void> markAllRead(Long userId);
+
+    Result<Void> deleteAllRead(Long userId);
 }

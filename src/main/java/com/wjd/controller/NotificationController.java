@@ -40,4 +40,10 @@ public class NotificationController {
         Long userId = CurrentUserHolder.getUserId();
         return notificationService.markAllRead(userId);
     }
+
+    @DeleteMapping("/read")
+    public Result<Void> deleteAllRead() {
+        Long userId = CurrentUserHolder.getUserId();
+        return notificationService.deleteAllRead(userId);
+    }
 }

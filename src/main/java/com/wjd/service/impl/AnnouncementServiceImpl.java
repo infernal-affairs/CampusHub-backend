@@ -5,6 +5,7 @@ import com.wjd.dto.AnnouncementRequest;
 import com.wjd.entity.Announcement;
 import com.wjd.mapper.AnnouncementMapper;
 import com.wjd.service.AnnouncementService;
+import com.wjd.service.RedisService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,9 +17,24 @@ public class AnnouncementServiceImpl implements AnnouncementService {
     @Autowired
     private AnnouncementMapper announcementMapper;
 
+    @Autowired
+    private RedisService redisService;
+
+    private static final String ANNOUNCE_CACHE_KEY = "announcements:active";
+    private static final long ANNOUNCE_CACHE_TTL = 60;
+
     @Override
+    @SuppressWarnings("unchecked")
     public Result<List<Announcement>> listActive() {
-        return Result.success(announcementMapper.findActive());
+        Object cached = redisService.get(ANNOUNCE_CACHE_KEY);
+        if (cached instanceof List) {
+            return Result.success((List<Announcement>) cached);
+        }
+        List<Announcement> list = announcementMapper.findActive();
+        if (!list.isEmpty()) {
+            redisService.set(ANNOUNCE_CACHE_KEY, list, ANNOUNCE_CACHE_TTL);
+        }
+        return Result.success(list);
     }
 
     @Override
@@ -38,6 +54,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
         a.setSortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0);
         a.setCreatorId(creatorId);
         announcementMapper.insert(a);
+        redisService.delete(ANNOUNCE_CACHE_KEY);
         return Result.success(a);
     }
 
@@ -54,6 +71,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
         existing.setExpireTime(request.getExpireTime());
         existing.setSortOrder(request.getSortOrder() != null ? request.getSortOrder() : existing.getSortOrder());
         announcementMapper.update(existing);
+        redisService.delete(ANNOUNCE_CACHE_KEY);
         return Result.success();
     }
 
@@ -67,6 +85,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
             return Result.error("无效的状态值");
         }
         announcementMapper.updateStatus(id, status);
+        redisService.delete(ANNOUNCE_CACHE_KEY);
         return Result.success();
     }
 
@@ -77,6 +96,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
             return Result.error("公告不存在");
         }
         announcementMapper.delete(id);
+        redisService.delete(ANNOUNCE_CACHE_KEY);
         return Result.success();
     }
 }

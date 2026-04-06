@@ -14,6 +14,7 @@ import com.wjd.mapper.UserRoleMapper;
 import com.wjd.entity.OrganizerInfo;
 import com.wjd.service.ActivityService;
 import com.wjd.service.NotificationService;
+import com.wjd.service.RedisService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -43,6 +44,12 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Autowired
     private ActivityQuestionMapper questionMapper;
+
+    @Autowired
+    private RedisService redisService;
+
+    private static final String ACTIVITY_CACHE_PREFIX = "activity:detail:";
+    private static final long ACTIVITY_CACHE_TTL = 30;
 
     @Override
     public Result<ActivityResponse> create(ActivityRequest request, Long creatorId) {
@@ -110,6 +117,7 @@ public class ActivityServiceImpl implements ActivityService {
 
         // Update questions
         saveQuestions(activity.getId(), request.getQuestions());
+        redisService.delete(ACTIVITY_CACHE_PREFIX + id);
 
         return Result.success(buildResponse(activity));
     }
@@ -145,6 +153,7 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("当前状态不允许删除");
         }
         activityMapper.softDelete(id);
+        redisService.delete(ACTIVITY_CACHE_PREFIX + id);
         return Result.success();
     }
 
@@ -161,6 +170,7 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("只有草稿或被驳回的活动才能提交审核");
         }
         activityMapper.updateStatus(id, "PENDING_AUDIT");
+        redisService.delete(ACTIVITY_CACHE_PREFIX + id);
 
         // Notify all admins
         List<Long> adminIds = userRoleMapper.findUserIdsByRoleCode("ADMIN");
@@ -187,16 +197,24 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("当前状态不允许下架");
         }
         activityMapper.updateStatus(id, "CANCELLED");
+        redisService.delete(ACTIVITY_CACHE_PREFIX + id);
         return Result.success();
     }
 
     @Override
     public Result<ActivityResponse> getDetail(Long id) {
+        String cacheKey = ACTIVITY_CACHE_PREFIX + id;
+        Object cached = redisService.get(cacheKey);
+        if (cached instanceof ActivityResponse) {
+            return Result.success((ActivityResponse) cached);
+        }
         Activity activity = activityMapper.findById(id);
         if (activity == null) {
             return Result.error("活动不存在");
         }
-        return Result.success(buildResponse(activity));
+        ActivityResponse resp = buildResponse(activity);
+        redisService.set(cacheKey, resp, ACTIVITY_CACHE_TTL);
+        return Result.success(resp);
     }
 
     @Override
@@ -246,6 +264,7 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("只有待审核的活动才能通过");
         }
         activityMapper.updateStatus(id, "APPROVED");
+        redisService.delete(ACTIVITY_CACHE_PREFIX + id);
 
         // Notify organizer
         notificationService.send(activity.getCreatorId(), "活动审核通过",

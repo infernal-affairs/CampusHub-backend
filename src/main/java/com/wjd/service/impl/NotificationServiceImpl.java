@@ -52,4 +52,10 @@ public class NotificationServiceImpl implements NotificationService {
         notificationMapper.markAllRead(userId);
         return Result.success();
     }
+
+    @Override
+    public Result<Void> deleteAllRead(Long userId) {
+        notificationMapper.deleteAllRead(userId);
+        return Result.success();
+    }
 }

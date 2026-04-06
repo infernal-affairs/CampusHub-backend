@@ -3,6 +3,7 @@ package com.wjd.service.impl;
 import com.wjd.common.Result;
 import com.wjd.entity.Activity;
 import com.wjd.mapper.*;
+import com.wjd.service.RedisService;
 import com.wjd.service.StatsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -29,8 +30,20 @@ public class StatsServiceImpl implements StatsService {
     @Autowired
     private ActivityFeedbackMapper feedbackMapper;
 
+    @Autowired
+    private RedisService redisService;
+
+    private static final String STATS_ADMIN_KEY = "stats:admin:dashboard";
+    private static final String STATS_ORGANIZER_PREFIX = "stats:organizer:";
+    private static final long STATS_CACHE_TTL = 60;
+
     @Override
+    @SuppressWarnings("unchecked")
     public Result<Map<String, Object>> adminDashboard() {
+        Object cached = redisService.get(STATS_ADMIN_KEY);
+        if (cached instanceof Map) {
+            return Result.success((Map<String, Object>) cached);
+        }
         Map<String, Object> data = new HashMap<>();
         data.put("totalUsers", statsMapper.totalUsers());
         data.put("totalActivities", statsMapper.totalActivities());
@@ -71,11 +84,18 @@ public class StatsServiceImpl implements StatsService {
         data.put("activityTrend30d", statsMapper.activityTrend30d());
         data.put("registrationTrend30d", statsMapper.registrationTrend30d());
         data.put("userStatusDistribution", statsMapper.userStatusDistribution());
+        redisService.set(STATS_ADMIN_KEY, data, STATS_CACHE_TTL);
         return Result.success(data);
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public Result<Map<String, Object>> organizerDashboard(Long creatorId) {
+        String cacheKey = STATS_ORGANIZER_PREFIX + creatorId;
+        Object cached = redisService.get(cacheKey);
+        if (cached instanceof Map) {
+            return Result.success((Map<String, Object>) cached);
+        }
         Map<String, Object> data = new HashMap<>();
         data.put("totalActivities", statsMapper.countByCreator(creatorId));
         data.put("totalParticipants", statsMapper.totalParticipantsByCreator(creatorId));
@@ -97,6 +117,7 @@ public class StatsServiceImpl implements StatsService {
 
         // Per-activity details
         data.put("activityList", statsMapper.activityStatsByCreator(creatorId));
+        redisService.set(cacheKey, data, STATS_CACHE_TTL);
         return Result.success(data);
     }
 

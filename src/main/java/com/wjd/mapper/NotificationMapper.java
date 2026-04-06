@@ -24,4 +24,7 @@ public interface NotificationMapper {
 
     @Update("UPDATE notification SET is_read = 1 WHERE user_id = #{userId}")
     void markAllRead(@Param("userId") Long userId);
+
+    @Delete("DELETE FROM notification WHERE user_id = #{userId} AND is_read = 1")
+    void deleteAllRead(@Param("userId") Long userId);
 }

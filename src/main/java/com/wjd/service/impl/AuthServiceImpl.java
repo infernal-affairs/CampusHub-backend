@@ -6,15 +6,18 @@ import com.wjd.entity.*;
 import com.wjd.mapper.*;
 import com.wjd.service.AuthService;
 import com.wjd.service.EmailService;
+import com.wjd.service.RedisService;
 import com.wjd.utils.JwtUtils;
+import io.jsonwebtoken.Claims;
 import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Random;
 
@@ -34,13 +37,20 @@ public class AuthServiceImpl implements AuthService {
     private StudentInfoMapper studentInfoMapper;
 
     @Autowired
-    private EmailVerificationMapper emailVerificationMapper;
-
-    @Autowired
     private EmailService emailService;
 
     @Autowired
     private JwtUtils jwtUtils;
+
+    @Autowired
+    private RedisService redisService;
+
+    @Value("${campushub.jwt.access-expiration}")
+    private long accessExpiration;
+
+    private static final String EMAIL_CODE_PREFIX = "email:code:";
+    private static final String EMAIL_RATE_PREFIX  = "email:rate:";
+    private static final String JWT_BLACKLIST_PREFIX = "jwt:blacklist:";
 
     @Override
     public Result<LoginResponse> login(LoginRequest request) {
@@ -153,20 +163,17 @@ public class AuthServiceImpl implements AuthService {
             return Result.error("学号已被注册");
         }
 
-        // 校验邮箱验证码
-        EmailVerification verification = emailVerificationMapper.findLatestByEmailAndType(request.getEmail(), 1);
-        if (verification == null || verification.getUsed() == 1) {
-            return Result.error("验证码无效，请重新获取");
+        // 校验邮箱验证码（Redis）
+        String codeKey = EMAIL_CODE_PREFIX + "1:" + request.getEmail();
+        Object storedCode = redisService.get(codeKey);
+        if (storedCode == null) {
+            return Result.error("验证码无效或已过期，请重新获取");
         }
-        if (LocalDateTime.now().isAfter(verification.getExpiredAt())) {
-            return Result.error("验证码已过期，请重新获取");
-        }
-        if (!verification.getCode().equals(request.getCode())) {
+        if (!storedCode.toString().equals(request.getCode())) {
             return Result.error("验证码错误");
         }
-
-        // 标记验证码已使用
-        emailVerificationMapper.markAsUsed(verification.getId());
+        // 验证成功后立即删除，防止重复使用
+        redisService.delete(codeKey);
 
         // 创建用户账户
         UserAccount user = new UserAccount();
@@ -204,13 +211,12 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public Result<Void> sendCode(SendCodeRequest request) {
-        // 频率限制：同一邮箱60秒内只能发一次
-        EmailVerification latest = emailVerificationMapper.findLatestByEmailAndType(request.getEmail(), request.getType());
-        if (latest != null) {
-            long seconds = Duration.between(latest.getCreatedAt(), LocalDateTime.now()).getSeconds();
-            if (seconds < 60) {
-                return Result.error("验证码发送过于频繁，请" + (60 - seconds) + "秒后再试");
-            }
+        String rateKey = EMAIL_RATE_PREFIX + request.getType() + ":" + request.getEmail();
+
+        // 频率限制：同一邮箱60秒内只能发一次（Redis）
+        if (redisService.hasKey(rateKey)) {
+            long remaining = redisService.getExpire(rateKey);
+            return Result.error("验证码发送过于频繁，请" + remaining + "秒后再试");
         }
 
         // 注册场景：检查邮箱是否已注册
@@ -230,14 +236,11 @@ public class AuthServiceImpl implements AuthService {
         // 生成6位验证码
         String code = String.format("%06d", new Random().nextInt(1000000));
 
-        // 保存到数据库
-        EmailVerification verification = new EmailVerification();
-        verification.setEmail(request.getEmail());
-        verification.setCode(code);
-        verification.setType(request.getType());
-        verification.setExpiredAt(LocalDateTime.now().plusMinutes(5));
-
-        emailVerificationMapper.insert(verification);
+        // 存入 Redis，5分钟有效
+        String codeKey = EMAIL_CODE_PREFIX + request.getType() + ":" + request.getEmail();
+        redisService.set(codeKey, code, 300);
+        // 设置60秒发送频率限制
+        redisService.set(rateKey, "1", 60);
 
         // 发送邮件
         emailService.sendVerificationCode(request.getEmail(), code, request.getType());
@@ -264,25 +267,34 @@ public class AuthServiceImpl implements AuthService {
             return Result.error("该邮箱未注册");
         }
 
-        // 校验验证码
-        EmailVerification verification = emailVerificationMapper.findLatestByEmailAndType(request.getEmail(), 2);
-        if (verification == null || verification.getUsed() == 1) {
-            return Result.error("验证码无效，请重新获取");
+        // 校验验证码（Redis）
+        String codeKey = EMAIL_CODE_PREFIX + "2:" + request.getEmail();
+        Object storedCode = redisService.get(codeKey);
+        if (storedCode == null) {
+            return Result.error("验证码无效或已过期，请重新获取");
         }
-        if (LocalDateTime.now().isAfter(verification.getExpiredAt())) {
-            return Result.error("验证码已过期，请重新获取");
-        }
-        if (!verification.getCode().equals(request.getCode())) {
+        if (!storedCode.toString().equals(request.getCode())) {
             return Result.error("验证码错误");
         }
-
-        // 标记验证码已使用
-        emailVerificationMapper.markAsUsed(verification.getId());
+        redisService.delete(codeKey);
 
         // 更新密码
         String hashedPassword = BCrypt.hashpw(request.getNewPassword(), BCrypt.gensalt());
         userAccountMapper.updatePassword(user.getId(), hashedPassword);
 
+        return Result.success();
+    }
+
+    @Override
+    public Result<Void> logout(String token) {
+        try {
+            Claims claims = jwtUtils.parseToken(token);
+            Date expiration = claims.getExpiration();
+            long ttlSeconds = (expiration.getTime() - System.currentTimeMillis()) / 1000;
+            if (ttlSeconds > 0) {
+                redisService.set(JWT_BLACKLIST_PREFIX + token, "1", ttlSeconds);
+            }
+        } catch (Exception ignored) { }
         return Result.success();
     }
 }

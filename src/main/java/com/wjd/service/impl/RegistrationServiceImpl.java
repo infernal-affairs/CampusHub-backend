@@ -6,6 +6,7 @@ import com.wjd.dto.RegistrationResponse;
 import com.wjd.entity.*;
 import com.wjd.mapper.*;
 import com.wjd.service.NotificationService;
+import com.wjd.service.RedisService;
 import com.wjd.service.RegistrationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,11 @@ public class RegistrationServiceImpl implements RegistrationService {
 
     @Autowired
     private NotificationService notificationService;
+
+    @Autowired
+    private RedisService redisService;
+
+    private static final String BADGE_CACHE_PREFIX = "badge:";
 
     @Autowired
     private ActivityQuestionMapper questionMapper;
@@ -262,6 +268,8 @@ public class RegistrationServiceImpl implements RegistrationService {
 
         registrationMapper.updateStatus(registrationId, "REGISTERED");
         activityMapper.incrementParticipants(reg.getActivityId());
+        // 清除组织者彺章缓存
+        redisService.delete(BADGE_CACHE_PREFIX + organizerId);
 
         // Notify user
         notificationService.send(reg.getUserId(), "报名审核通过",
@@ -287,6 +295,8 @@ public class RegistrationServiceImpl implements RegistrationService {
         }
 
         registrationMapper.updateStatus(registrationId, "REJECTED");
+        // 清除组织者彺章缓存
+        redisService.delete(BADGE_CACHE_PREFIX + organizerId);
 
         // Notify user
         notificationService.send(reg.getUserId(), "报名未通过",

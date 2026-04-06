@@ -5,6 +5,7 @@ import com.wjd.dto.*;
 import com.wjd.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,5 +36,12 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public Result<Void> forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
         return authService.forgotPassword(request);
+    }
+
+    @PostMapping("/logout")
+    public Result<Void> logout(HttpServletRequest request) {
+        String auth = request.getHeader("Authorization");
+        String token = (auth != null && auth.startsWith("Bearer ")) ? auth.substring(7) : null;
+        return authService.logout(token);
     }
 }

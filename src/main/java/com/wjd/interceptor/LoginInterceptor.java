@@ -1,5 +1,6 @@
 package com.wjd.interceptor;
 
+import com.wjd.service.RedisService;
 import com.wjd.utils.CurrentUserHolder;
 import com.wjd.utils.JwtUtils;
 import io.jsonwebtoken.Claims;
@@ -16,6 +17,11 @@ public class LoginInterceptor implements HandlerInterceptor {
 
     @Autowired
     private JwtUtils jwtUtils;
+
+    @Autowired
+    private RedisService redisService;
+
+    private static final String JWT_BLACKLIST_PREFIX = "jwt:blacklist:";
 
     // 公开 GET 接口：无需登录也可访问，有 token 则解析
     private boolean isPublicGet(HttpServletRequest request) {
@@ -50,6 +56,14 @@ public class LoginInterceptor implements HandlerInterceptor {
             response.setStatus(401);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"code\":401,\"message\":\"未登录或令牌已过期\"}");
+            return false;
+        }
+
+        // 检查 JWT 黑名单（已登出 token）
+        if (redisService.hasKey(JWT_BLACKLIST_PREFIX + token)) {
+            response.setStatus(401);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"code\":401,\"message\":\"令牌已注销，请重新登录\"}");
             return false;
         }
 
