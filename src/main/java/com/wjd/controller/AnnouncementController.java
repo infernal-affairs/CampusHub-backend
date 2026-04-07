@@ -83,6 +83,12 @@ public class AnnouncementController {
         return Result.success(data);
     }
 
+    @GetMapping("/read-ids")
+    public Result<List<Long>> readIds() {
+        Long userId = CurrentUserHolder.getUserId();
+        return Result.success(announcementReadMapper.findReadIdsByUser(userId));
+    }
+
     @PutMapping("/{id}/read")
     public Result<Void> markRead(@PathVariable Long id) {
         Long userId = CurrentUserHolder.getUserId();

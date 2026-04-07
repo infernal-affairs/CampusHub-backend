@@ -178,11 +178,11 @@ public class RegistrationServiceImpl implements RegistrationService {
             return Result.error("只有活动创建者可以进行签到核销");
         }
 
-        // Check if check-in code has expired (5 min after activity start)
+        // 签到码在活动开始后20分钟内有效
         if (activity.getStartTime() != null) {
-            LocalDateTime expiry = activity.getStartTime().plusMinutes(5);
-            if (LocalDateTime.now().isAfter(expiry)) {
-                return Result.error("签到码已过期，请使用学号补签");
+            LocalDateTime codeExpiry = activity.getStartTime().plusMinutes(20);
+            if (LocalDateTime.now().isAfter(codeExpiry)) {
+                return Result.error("签到码已过期（超过活动开始后20分钟），请使用学号补签");
             }
         }
 
@@ -220,6 +220,14 @@ public class RegistrationServiceImpl implements RegistrationService {
         StudentInfo si = studentInfoMapper.findByStudentNo(studentNo);
         if (si == null) {
             return Result.error("学号不存在");
+        }
+
+        // 活动开始后20分钟内只允许签到码签到，不允许学号补签
+        if (activity.getStartTime() != null) {
+            LocalDateTime codeExpiry = activity.getStartTime().plusMinutes(20);
+            if (LocalDateTime.now().isBefore(codeExpiry)) {
+                return Result.error("当前仍在签到码签到时间范围内，请使用签到码签到。");
+            }
         }
 
         // 检查该学生是否已报名

@@ -4,6 +4,7 @@ import com.wjd.entity.Activity;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface ActivityMapper {
@@ -58,4 +59,23 @@ public interface ActivityMapper {
 
     @Update("UPDATE activity SET current_participants = GREATEST(current_participants - 1, 0) WHERE id = #{id} AND deleted = 0")
     void decrementParticipants(@Param("id") Long id);
+
+    @Select("SELECT * FROM activity WHERE deleted = 0 AND status IN ('APPROVED','IN_PROGRESS','REGISTRATION_CLOSED') AND poster_url IS NOT NULL AND poster_url != '' ORDER BY created_at DESC LIMIT #{limit}")
+    List<Activity> findApprovedWithPoster(@Param("limit") int limit);
+
+    @Select("SELECT a.id, a.title, a.location, a.start_time AS startTime, a.poster_url AS posterUrl " +
+            "FROM activity a INNER JOIN activity_registration ar ON a.id = ar.activity_id " +
+            "WHERE ar.user_id = #{userId} AND ar.status = 'REGISTERED' AND a.deleted = 0 " +
+            "AND a.status IN ('APPROVED','IN_PROGRESS','REGISTRATION_CLOSED') " +
+            "AND a.start_time >= NOW() ORDER BY a.start_time ASC LIMIT #{limit}")
+    List<Map<String, Object>> findUpcomingByUser(@Param("userId") Long userId, @Param("limit") int limit);
+
+    @Select("SELECT COUNT(*) FROM activity WHERE creator_id = #{creatorId} AND deleted = 0")
+    int countByCreator(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT COUNT(*) FROM activity WHERE status = 'PENDING_AUDIT' AND deleted = 0")
+    int countPendingAudit();
+
+    @Select("SELECT COUNT(*) FROM user_account WHERE status = 'ACTIVE'")
+    int countTotalUsers();
 }

@@ -48,6 +48,9 @@ public interface ActivityRegistrationMapper {
     @Select("SELECT * FROM activity_registration WHERE id = #{id}")
     ActivityRegistration findById(@Param("id") Long id);
 
+    @Select("SELECT COUNT(*) FROM activity_registration WHERE user_id = #{userId} AND status = 'REGISTERED'")
+    int countRegisteredByUser(@Param("userId") Long userId);
+
     @Select("SELECT ar.activity_id, COUNT(*) AS pending_count FROM activity_registration ar " +
             "INNER JOIN activity a ON ar.activity_id = a.id " +
             "WHERE a.creator_id = #{creatorId} AND a.deleted = 0 AND ar.status = 'PENDING_REVIEW' " +

@@ -24,4 +24,7 @@ public interface ActivityCheckinMapper {
 
     @Delete("DELETE FROM activity_checkin WHERE activity_id = #{activityId} AND user_id = #{userId}")
     void deleteByActivityAndUser(@Param("activityId") Long activityId, @Param("userId") Long userId);
+
+    @Select("SELECT COUNT(*) FROM activity_checkin WHERE user_id = #{userId}")
+    int countByUser(@Param("userId") Long userId);
 }
