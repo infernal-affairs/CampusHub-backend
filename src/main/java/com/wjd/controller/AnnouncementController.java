@@ -1,5 +1,7 @@
 package com.wjd.controller;
 
+import com.wjd.annotation.OpLog;
+import com.wjd.annotation.RequireRole;
 import com.wjd.common.Result;
 import com.wjd.dto.AnnouncementRequest;
 import com.wjd.entity.Announcement;
@@ -29,48 +31,35 @@ public class AnnouncementController {
     }
 
     @GetMapping("/all")
+    @RequireRole("ADMIN")
     public Result<List<Announcement>> listAll() {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ADMIN")) {
-            return Result.error(403, "无权限访问");
-        }
         return announcementService.listAll();
     }
 
+    @OpLog(type = "CREATE_ANNOUNCEMENT", targetType = "ANNOUNCEMENT")
     @PostMapping
+    @RequireRole("ADMIN")
     public Result<Announcement> create(@RequestBody @Valid AnnouncementRequest request) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ADMIN")) {
-            return Result.error(403, "无权限访问");
-        }
         Long creatorId = CurrentUserHolder.getUserId();
         return announcementService.create(request, creatorId);
     }
 
     @PutMapping("/{id}")
+    @RequireRole("ADMIN")
     public Result<Void> update(@PathVariable Long id, @RequestBody @Valid AnnouncementRequest request) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ADMIN")) {
-            return Result.error(403, "无权限访问");
-        }
         return announcementService.update(id, request);
     }
 
     @PutMapping("/{id}/status")
+    @RequireRole("ADMIN")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestParam Integer status) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ADMIN")) {
-            return Result.error(403, "无权限访问");
-        }
         return announcementService.updateStatus(id, status);
     }
 
+    @OpLog(type = "DELETE_ANNOUNCEMENT", targetType = "ANNOUNCEMENT")
     @DeleteMapping("/{id}")
+    @RequireRole("ADMIN")
     public Result<Void> delete(@PathVariable Long id) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ADMIN")) {
-            return Result.error(403, "无权限访问");
-        }
         return announcementService.delete(id);
     }
 

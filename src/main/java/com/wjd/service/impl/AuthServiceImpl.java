@@ -297,4 +297,58 @@ public class AuthServiceImpl implements AuthService {
         } catch (Exception ignored) { }
         return Result.success();
     }
+
+    @Override
+    public Result<LoginResponse> refreshToken(String refreshToken) {
+        // 1. 校验 token 合法性
+        if (!jwtUtils.validateToken(refreshToken)) {
+            return Result.error("Refresh Token 已过期或无效，请重新登录");
+        }
+
+        // 2. 解析 token
+        Claims claims = jwtUtils.parseToken(refreshToken);
+
+        // 3. 校验是 refresh 类型
+        String tokenType = claims.get("type", String.class);
+        if (!"refresh".equals(tokenType)) {
+            return Result.error("令牌类型无效");
+        }
+
+        // 4. 检查黑名单
+        if (redisService.hasKey(JWT_BLACKLIST_PREFIX + refreshToken)) {
+            return Result.error("Refresh Token 已被注销，请重新登录");
+        }
+
+        // 5. 获取用户信息
+        Long userId = Long.parseLong(claims.getSubject());
+        UserAccount user = userAccountMapper.findById(userId);
+        if (user == null || user.getStatus() != 1) {
+            return Result.error("用户不存在或已被禁用");
+        }
+
+        // 6. 获取最新角色
+        List<String> roles = userRoleMapper.findRoleCodesByUserId(userId);
+
+        // 7. 生成新 token 对
+        String newAccessToken = jwtUtils.generateAccessToken(userId, roles);
+        String newRefreshToken = jwtUtils.generateRefreshToken(userId);
+
+        // 8. 将旧 refresh token 加入黑名单（防止重复使用）
+        Date expiration = claims.getExpiration();
+        long ttlSeconds = (expiration.getTime() - System.currentTimeMillis()) / 1000;
+        if (ttlSeconds > 0) {
+            redisService.set(JWT_BLACKLIST_PREFIX + refreshToken, "1", ttlSeconds);
+        }
+
+        // 9. 构建响应
+        LoginResponse response = new LoginResponse();
+        response.setAccessToken(newAccessToken);
+        response.setRefreshToken(newRefreshToken);
+        response.setUserId(userId);
+        response.setUsername(user.getUsername());
+        response.setNickname(user.getNickname());
+        response.setRoles(roles);
+
+        return Result.success(response);
+    }
 }

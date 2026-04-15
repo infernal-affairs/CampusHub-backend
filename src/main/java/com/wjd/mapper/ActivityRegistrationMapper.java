@@ -51,9 +51,17 @@ public interface ActivityRegistrationMapper {
     @Select("SELECT COUNT(*) FROM activity_registration WHERE user_id = #{userId} AND status = 'REGISTERED'")
     int countRegisteredByUser(@Param("userId") Long userId);
 
+    @Select("SELECT user_id FROM activity_registration WHERE activity_id = #{activityId} AND status IN ('REGISTERED','PENDING_REVIEW')")
+    List<Long> findRegisteredUserIds(@Param("activityId") Long activityId);
+
     @Select("SELECT ar.activity_id, COUNT(*) AS pending_count FROM activity_registration ar " +
             "INNER JOIN activity a ON ar.activity_id = a.id " +
             "WHERE a.creator_id = #{creatorId} AND a.deleted = 0 AND ar.status = 'PENDING_REVIEW' " +
             "GROUP BY ar.activity_id")
     List<Map<String, Object>> countPendingGroupByActivity(@Param("creatorId") Long creatorId);
+
+    @Select("SELECT COUNT(*) > 0 FROM activity_registration ar " +
+            "INNER JOIN activity a ON ar.activity_id = a.id " +
+            "WHERE ar.user_id = #{userId} AND a.creator_id = #{creatorId} AND ar.status != 'CANCELLED'")
+    boolean existsByUserAndCreator(@Param("userId") Long userId, @Param("creatorId") Long creatorId);
 }

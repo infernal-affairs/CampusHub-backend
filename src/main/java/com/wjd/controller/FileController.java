@@ -31,13 +31,15 @@ public class FileController {
         }
 
         String contentType = file.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
-            return Result.error("仅支持上传图片文件");
+        boolean isImage = contentType != null && contentType.startsWith("image/");
+        boolean isVideo = contentType != null && contentType.startsWith("video/");
+        if (!isImage && !isVideo) {
+            return Result.error("仅支持上传图片或视频文件");
         }
 
-        long maxSize = 10 * 1024 * 1024; // 10MB
+        long maxSize = isVideo ? 50 * 1024 * 1024 : 10 * 1024 * 1024; // video 50MB, image 10MB
         if (file.getSize() > maxSize) {
-            return Result.error("文件大小不能超过10MB");
+            return Result.error(isVideo ? "视频文件不能超过50MB" : "图片文件不能超过10MB");
         }
 
         try {
@@ -76,6 +78,9 @@ public class FileController {
             else if (name.endsWith(".jpg") || name.endsWith(".jpeg")) contentType = "image/jpeg";
             else if (name.endsWith(".gif")) contentType = "image/gif";
             else if (name.endsWith(".webp")) contentType = "image/webp";
+            else if (name.endsWith(".mp4")) contentType = "video/mp4";
+            else if (name.endsWith(".webm")) contentType = "video/webm";
+            else if (name.endsWith(".mov")) contentType = "video/quicktime";
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(contentType))

@@ -14,4 +14,6 @@ public interface AuthService {
     Result<Void> forgotPassword(ForgotPasswordRequest request);
 
     Result<Void> logout(String token);
+
+    Result<LoginResponse> refreshToken(String refreshToken);
 }

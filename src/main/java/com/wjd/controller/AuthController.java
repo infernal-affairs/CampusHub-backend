@@ -38,6 +38,11 @@ public class AuthController {
         return authService.forgotPassword(request);
     }
 
+    @PostMapping("/refresh")
+    public Result<LoginResponse> refresh(@RequestBody @Valid RefreshTokenRequest request) {
+        return authService.refreshToken(request.getRefreshToken());
+    }
+
     @PostMapping("/logout")
     public Result<Void> logout(HttpServletRequest request) {
         String auth = request.getHeader("Authorization");

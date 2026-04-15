@@ -54,13 +54,16 @@ public interface ActivityMapper {
     @Select("SELECT * FROM activity WHERE deleted = 0 ORDER BY created_at DESC")
     List<Activity> findAll();
 
+    @Update("UPDATE activity SET current_participants = current_participants + 1, version = version + 1 WHERE id = #{id} AND deleted = 0 AND version = #{version}")
+    int incrementParticipantsWithVersion(@Param("id") Long id, @Param("version") Integer version);
+
     @Update("UPDATE activity SET current_participants = current_participants + 1 WHERE id = #{id} AND deleted = 0")
     void incrementParticipants(@Param("id") Long id);
 
     @Update("UPDATE activity SET current_participants = GREATEST(current_participants - 1, 0) WHERE id = #{id} AND deleted = 0")
     void decrementParticipants(@Param("id") Long id);
 
-    @Select("SELECT * FROM activity WHERE deleted = 0 AND status IN ('APPROVED','IN_PROGRESS','REGISTRATION_CLOSED') AND poster_url IS NOT NULL AND poster_url != '' ORDER BY created_at DESC LIMIT #{limit}")
+    @Select("SELECT * FROM activity WHERE deleted = 0 AND status IN ('APPROVED','IN_PROGRESS','REGISTRATION_CLOSED') ORDER BY current_participants DESC, created_at DESC LIMIT #{limit}")
     List<Activity> findApprovedWithPoster(@Param("limit") int limit);
 
     @Select("SELECT a.id, a.title, a.location, a.start_time AS startTime, a.poster_url AS posterUrl " +
@@ -78,4 +81,22 @@ public interface ActivityMapper {
 
     @Select("SELECT COUNT(*) FROM user_account WHERE status = 'ACTIVE'")
     int countTotalUsers();
+
+    @Update("UPDATE activity SET start_time = #{startTime}, end_time = #{endTime}, registration_end = #{registrationEnd}, " +
+            "location = #{location}, max_participants = #{maxParticipants} WHERE id = #{id} AND deleted = 0")
+    void updatePartial(Activity activity);
+
+    @Update("UPDATE activity SET status = 'REGISTRATION_CLOSED' WHERE deleted = 0 AND status = 'APPROVED' AND registration_end IS NOT NULL AND registration_end <= NOW()")
+    int closeExpiredRegistrations();
+
+    @Update("UPDATE activity SET status = 'IN_PROGRESS' WHERE deleted = 0 AND status IN ('APPROVED','REGISTRATION_CLOSED') AND start_time <= NOW()")
+    int startBegunActivities();
+
+    @Update("UPDATE activity SET status = 'FINISHED' WHERE deleted = 0 AND status = 'IN_PROGRESS' AND end_time <= NOW()")
+    int finishEndedActivities();
+
+    @Select("SELECT * FROM activity WHERE deleted = 0 " +
+            "AND status IN ('APPROVED','REGISTRATION_CLOSED') " +
+            "AND start_time > NOW() AND start_time <= DATE_ADD(NOW(), INTERVAL #{minutes} MINUTE)")
+    List<Activity> findStartingSoon(@Param("minutes") int minutes);
 }

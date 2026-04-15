@@ -1,5 +1,6 @@
 package com.wjd.controller;
 
+import com.wjd.annotation.RequireRole;
 import com.wjd.common.Result;
 import com.wjd.dto.*;
 import com.wjd.service.ActivityService;
@@ -23,11 +24,8 @@ public class ActivityController {
     }
 
     @GetMapping("/my")
+    @RequireRole("ORGANIZER")
     public Result<List<ActivityResponse>> myActivities() {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可查看");
-        }
         Long creatorId = CurrentUserHolder.getUserId();
         return activityService.listByCreator(creatorId);
     }
@@ -38,51 +36,36 @@ public class ActivityController {
     }
 
     @PostMapping
+    @RequireRole("ORGANIZER")
     public Result<ActivityResponse> create(@RequestBody @Valid ActivityRequest request) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可创建活动");
-        }
         Long creatorId = CurrentUserHolder.getUserId();
         return activityService.create(request, creatorId);
     }
 
     @PutMapping("/{id}")
-    public Result<ActivityResponse> update(@PathVariable Long id, @RequestBody @Valid ActivityRequest request) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可编辑活动");
-        }
+    @RequireRole("ORGANIZER")
+    public Result<?> update(@PathVariable Long id, @RequestBody @Valid ActivityRequest request) {
         Long currentUserId = CurrentUserHolder.getUserId();
-        return activityService.update(id, request, currentUserId);
+        return activityService.organizerEdit(id, request, currentUserId);
     }
 
     @DeleteMapping("/{id}")
+    @RequireRole("ORGANIZER")
     public Result<Void> delete(@PathVariable Long id) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可删除活动");
-        }
         Long currentUserId = CurrentUserHolder.getUserId();
         return activityService.delete(id, currentUserId);
     }
 
     @PutMapping("/{id}/submit")
+    @RequireRole("ORGANIZER")
     public Result<Void> submit(@PathVariable Long id) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可提交审核");
-        }
         Long currentUserId = CurrentUserHolder.getUserId();
         return activityService.submit(id, currentUserId);
     }
 
     @PutMapping("/{id}/withdraw")
+    @RequireRole("ORGANIZER")
     public Result<Void> withdraw(@PathVariable Long id) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可下架活动");
-        }
         Long currentUserId = CurrentUserHolder.getUserId();
         return activityService.withdraw(id, currentUserId);
     }

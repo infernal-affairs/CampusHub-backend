@@ -41,6 +41,9 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Autowired
     private RedisService redisService;
 
+    @Autowired
+    private com.wjd.service.SystemConfigService systemConfigService;
+
     private static final String BADGE_CACHE_PREFIX = "badge:";
 
     @Autowired
@@ -58,6 +61,15 @@ public class RegistrationServiceImpl implements RegistrationService {
         }
         if (!"APPROVED".equals(activity.getStatus())) {
             return Result.error("该活动当前不可报名");
+        }
+
+        // 报名时间窗校验
+        LocalDateTime now = LocalDateTime.now();
+        if (activity.getRegistrationStart() != null && now.isBefore(activity.getRegistrationStart())) {
+            return Result.error("报名尚未开始");
+        }
+        if (activity.getRegistrationEnd() != null && now.isAfter(activity.getRegistrationEnd())) {
+            return Result.error("报名已截止");
         }
 
         // 幂等：检查是否已报名
@@ -178,11 +190,12 @@ public class RegistrationServiceImpl implements RegistrationService {
             return Result.error("只有活动创建者可以进行签到核销");
         }
 
-        // 签到码在活动开始后20分钟内有效
+        // 签到码在活动开始后N分钟内有效（从系统配置读取）
+        int checkinMinutes = systemConfigService.getIntOrDefault("checkin_code_valid_minutes", 20);
         if (activity.getStartTime() != null) {
-            LocalDateTime codeExpiry = activity.getStartTime().plusMinutes(20);
+            LocalDateTime codeExpiry = activity.getStartTime().plusMinutes(checkinMinutes);
             if (LocalDateTime.now().isAfter(codeExpiry)) {
-                return Result.error("签到码已过期（超过活动开始后20分钟），请使用学号补签");
+                return Result.error("签到码已过期（超过活动开始后" + checkinMinutes + "分钟），请使用学号补签");
             }
         }
 
@@ -222,11 +235,12 @@ public class RegistrationServiceImpl implements RegistrationService {
             return Result.error("学号不存在");
         }
 
-        // 活动开始后20分钟内只允许签到码签到，不允许学号补签
+        // 活动开始后N分钟内只允许签到码签到，不允许学号补签
+        int checkinMinutes = systemConfigService.getIntOrDefault("checkin_code_valid_minutes", 20);
         if (activity.getStartTime() != null) {
-            LocalDateTime codeExpiry = activity.getStartTime().plusMinutes(20);
+            LocalDateTime codeExpiry = activity.getStartTime().plusMinutes(checkinMinutes);
             if (LocalDateTime.now().isBefore(codeExpiry)) {
-                return Result.error("当前仍在签到码签到时间范围内，请使用签到码签到。");
+                return Result.error("当前仍在签到码签到时间范围内（" + checkinMinutes + "分钟），请使用签到码签到。");
             }
         }
 
@@ -266,16 +280,28 @@ public class RegistrationServiceImpl implements RegistrationService {
             return Result.error("无权操作");
         }
 
-        // Check capacity
+        // 乐观锁：检查容量并递增，最多重试3次
         if (activity.getMaxParticipants() > 0) {
-            int current = registrationMapper.countByActivityId(reg.getActivityId());
-            if (current >= activity.getMaxParticipants()) {
-                return Result.error("报名名额已满，无法通过更多报名");
+            boolean incremented = false;
+            for (int retry = 0; retry < 3; retry++) {
+                Activity fresh = activityMapper.findById(reg.getActivityId());
+                if (fresh.getCurrentParticipants() >= fresh.getMaxParticipants()) {
+                    return Result.error("报名名额已满，无法通过更多报名");
+                }
+                int rows = activityMapper.incrementParticipantsWithVersion(fresh.getId(), fresh.getVersion());
+                if (rows > 0) {
+                    incremented = true;
+                    break;
+                }
             }
+            if (!incremented) {
+                return Result.error("操作冲突，请稍后重试");
+            }
+        } else {
+            activityMapper.incrementParticipants(reg.getActivityId());
         }
 
         registrationMapper.updateStatus(registrationId, "REGISTERED");
-        activityMapper.incrementParticipants(reg.getActivityId());
         // 清除组织者彺章缓存
         redisService.delete(BADGE_CACHE_PREFIX + organizerId);
 
@@ -331,6 +357,7 @@ public class RegistrationServiceImpl implements RegistrationService {
         resp.setId(reg.getId());
         resp.setActivityId(reg.getActivityId());
         resp.setActivityTitle(activity != null ? activity.getTitle() : null);
+        resp.setCreatorId(activity != null ? activity.getCreatorId() : null);
         resp.setUserId(reg.getUserId());
         resp.setStatus(reg.getStatus());
         resp.setCheckinCode(reg.getCheckinCode());

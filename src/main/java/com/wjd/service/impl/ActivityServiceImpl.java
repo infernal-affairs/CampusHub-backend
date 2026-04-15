@@ -8,6 +8,7 @@ import com.wjd.entity.UserAccount;
 import com.wjd.mapper.ActivityCategoryMapper;
 import com.wjd.mapper.ActivityMapper;
 import com.wjd.mapper.ActivityQuestionMapper;
+import com.wjd.mapper.ActivityRegistrationMapper;
 import com.wjd.mapper.OrganizerInfoMapper;
 import com.wjd.mapper.UserAccountMapper;
 import com.wjd.mapper.UserRoleMapper;
@@ -44,6 +45,9 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Autowired
     private ActivityQuestionMapper questionMapper;
+
+    @Autowired
+    private ActivityRegistrationMapper registrationMapper;
 
     @Autowired
     private RedisService redisService;
@@ -85,43 +89,6 @@ public class ActivityServiceImpl implements ActivityService {
         return Result.success(buildResponse(activity));
     }
 
-    @Override
-    public Result<ActivityResponse> update(Long id, ActivityRequest request, Long currentUserId) {
-        Activity activity = activityMapper.findById(id);
-        if (activity == null) {
-            return Result.error("活动不存在");
-        }
-        if (!activity.getCreatorId().equals(currentUserId)) {
-            return Result.error("只能编辑自己创建的活动");
-        }
-        // Only DRAFT and REJECTED can be edited
-        if (!"DRAFT".equals(activity.getStatus()) && !"REJECTED".equals(activity.getStatus())) {
-            return Result.error("当前状态不允许编辑");
-        }
-        if (request.getEndTime().isBefore(request.getStartTime())) {
-            return Result.error("活动结束时间不能早于开始时间");
-        }
-
-        activity.setTitle(request.getTitle());
-        activity.setDescription(request.getDescription());
-        activity.setCategoryId(request.getCategoryId());
-        activity.setLocation(request.getLocation());
-        activity.setStartTime(request.getStartTime());
-        activity.setEndTime(request.getEndTime());
-        activity.setRegistrationStart(request.getRegistrationStart());
-        activity.setRegistrationEnd(request.getRegistrationEnd());
-        activity.setMaxParticipants(request.getMaxParticipants() != null ? request.getMaxParticipants() : 0);
-        activity.setPosterUrl(request.getPosterUrl());
-
-        activityMapper.update(activity);
-
-        // Update questions
-        saveQuestions(activity.getId(), request.getQuestions());
-        redisService.delete(ACTIVITY_CACHE_PREFIX + id);
-
-        return Result.success(buildResponse(activity));
-    }
-
     private void saveQuestions(Long activityId, java.util.List<String> questions) {
         questionMapper.deleteByActivityId(activityId);
         if (questions != null && !questions.isEmpty()) {
@@ -149,8 +116,13 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("只能删除自己创建的活动");
         }
         String st = activity.getStatus();
-        if (!"DRAFT".equals(st) && !"REJECTED".equals(st) && !"FINISHED".equals(st) && !"CANCELLED".equals(st)) {
-            return Result.error("当前状态不允许删除");
+        if (!"DRAFT".equals(st) && !"REJECTED".equals(st) && !"CANCELLED".equals(st)) {
+            return Result.error("当前状态不允许删除（仅草稿、已驳回、已取消可删除）");
+        }
+        // 有人报名的活动不可删除
+        int regCount = registrationMapper.countByActivityId(id);
+        if (regCount > 0) {
+            return Result.error("已有用户报名，无法删除该活动");
         }
         activityMapper.softDelete(id);
         redisService.delete(ACTIVITY_CACHE_PREFIX + id);
@@ -198,6 +170,15 @@ public class ActivityServiceImpl implements ActivityService {
         }
         activityMapper.updateStatus(id, "CANCELLED");
         redisService.delete(ACTIVITY_CACHE_PREFIX + id);
+
+        // 通知已报名用户：活动已取消
+        List<Long> regUserIds = registrationMapper.findRegisteredUserIds(id);
+        for (Long uid : regUserIds) {
+            notificationService.send(uid, "活动已取消",
+                    "您报名的活动【" + activity.getTitle() + "】已被组织者取消。",
+                    "ACTIVITY_CANCELLED", id);
+        }
+
         return Result.success();
     }
 
@@ -305,7 +286,21 @@ public class ActivityServiceImpl implements ActivityService {
         if ("DRAFT".equals(activity.getStatus()) || "REJECTED".equals(activity.getStatus())) {
             return Result.error("该活动无需下架");
         }
-        activityMapper.updateStatus(id, "DRAFT");
+        activityMapper.updateStatus(id, "CANCELLED");
+        redisService.delete(ACTIVITY_CACHE_PREFIX + id);
+
+        // 通知已报名用户：活动被管理员强制下架
+        List<Long> regUserIds = registrationMapper.findRegisteredUserIds(id);
+        for (Long uid : regUserIds) {
+            notificationService.send(uid, "活动已下架",
+                    "您报名的活动【" + activity.getTitle() + "】已被管理员强制下架。",
+                    "ACTIVITY_CANCELLED", id);
+        }
+        // 通知组织者
+        notificationService.send(activity.getCreatorId(), "活动被强制下架",
+                "您的活动【" + activity.getTitle() + "】已被管理员强制下架。",
+                "ACTIVITY_FORCE_WITHDRAWN", id);
+
         return Result.success();
     }
 
@@ -360,6 +355,77 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("活动不存在");
         }
         activityMapper.softDelete(id);
+        return Result.success();
+    }
+
+    @Override
+    public Result<Void> organizerEdit(Long id, ActivityRequest request, Long currentUserId) {
+        Activity activity = activityMapper.findById(id);
+        if (activity == null) {
+            return Result.error("活动不存在");
+        }
+        if (!activity.getCreatorId().equals(currentUserId)) {
+            return Result.error("只能修改自己创建的活动");
+        }
+
+        String st = activity.getStatus();
+        boolean isOnline = "APPROVED".equals(st) || "REGISTRATION_CLOSED".equals(st) || "IN_PROGRESS".equals(st);
+        boolean isDraft = "DRAFT".equals(st) || "REJECTED".equals(st);
+
+        if (!isOnline && !isDraft) {
+            return Result.error("当前状态不允许修改");
+        }
+
+        if (request.getEndTime() != null && request.getStartTime() != null
+                && request.getEndTime().isBefore(request.getStartTime())) {
+            return Result.error("活动结束时间不能早于开始时间");
+        }
+
+        if (isOnline) {
+            // 已上线活动：仅允许修改时间、地点、人数
+            if (request.getStartTime() != null) activity.setStartTime(request.getStartTime());
+            if (request.getEndTime() != null) activity.setEndTime(request.getEndTime());
+            if (request.getRegistrationStart() != null) activity.setRegistrationStart(request.getRegistrationStart());
+            if (request.getRegistrationEnd() != null) activity.setRegistrationEnd(request.getRegistrationEnd());
+            if (request.getLocation() != null) activity.setLocation(request.getLocation());
+            if (request.getMaxParticipants() != null) activity.setMaxParticipants(request.getMaxParticipants());
+            // 状态回退到 PENDING_AUDIT，暂停报名
+            activity.setStatus("PENDING_AUDIT");
+            activityMapper.update(activity);
+        } else {
+            // 草稿/已驳回：允许完整编辑
+            activity.setTitle(request.getTitle());
+            activity.setDescription(request.getDescription());
+            activity.setCategoryId(request.getCategoryId());
+            activity.setLocation(request.getLocation());
+            activity.setStartTime(request.getStartTime());
+            activity.setEndTime(request.getEndTime());
+            activity.setRegistrationStart(request.getRegistrationStart());
+            activity.setRegistrationEnd(request.getRegistrationEnd());
+            activity.setMaxParticipants(request.getMaxParticipants() != null ? request.getMaxParticipants() : 0);
+            activity.setPosterUrl(request.getPosterUrl());
+            activityMapper.update(activity);
+            saveQuestions(activity.getId(), request.getQuestions());
+        }
+        redisService.delete(ACTIVITY_CACHE_PREFIX + id);
+
+        if (isOnline) {
+            // 通知已报名用户：活动正在修改审核中
+            List<Long> regUserIds = registrationMapper.findRegisteredUserIds(id);
+            for (Long uid : regUserIds) {
+                notificationService.send(uid, "活动变更审核中",
+                        "您报名的活动【" + activity.getTitle() + "】信息已被组织者修改，正在等待管理员重新审核，审核通过前暂停报名。",
+                        "ACTIVITY_UPDATED", id);
+            }
+            // 通知所有管理员：有活动变更需要重新审核
+            List<Long> adminIds = userRoleMapper.findUserIdsByRoleCode("ADMIN");
+            for (Long adminId : adminIds) {
+                notificationService.send(adminId, "活动变更待审核",
+                        "组织者修改了已上线活动【" + activity.getTitle() + "】，请重新审核。",
+                        "ACTIVITY_AUDIT", activity.getId());
+            }
+        }
+
         return Result.success();
     }
 

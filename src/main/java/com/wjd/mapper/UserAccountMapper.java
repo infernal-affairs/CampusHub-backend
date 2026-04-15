@@ -63,4 +63,10 @@ public interface UserAccountMapper {
     Long countUsers(@Param("keyword") String keyword,
                     @Param("status") Integer status,
                     @Param("roleCode") String roleCode);
+
+    @Select("SELECT id FROM user_account WHERE status = 1")
+    List<Long> findAllActiveUserIds();
+
+    @Select("SELECT * FROM user_account WHERE nickname LIKE CONCAT('%', #{keyword}, '%') AND status = 1 LIMIT 20")
+    List<UserAccount> findByNicknameLike(@Param("keyword") String keyword);
 }

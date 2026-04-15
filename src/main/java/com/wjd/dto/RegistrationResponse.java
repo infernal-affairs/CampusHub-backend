@@ -12,6 +12,7 @@ public class RegistrationResponse {
     private Long id;
     private Long activityId;
     private String activityTitle;
+    private Long creatorId;
     private Long userId;
     private String username;
     private String realName;

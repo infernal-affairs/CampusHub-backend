@@ -4,7 +4,9 @@ import com.wjd.common.Result;
 import com.wjd.dto.AnnouncementRequest;
 import com.wjd.entity.Announcement;
 import com.wjd.mapper.AnnouncementMapper;
+import com.wjd.mapper.UserAccountMapper;
 import com.wjd.service.AnnouncementService;
+import com.wjd.service.NotificationService;
 import com.wjd.service.RedisService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,12 @@ public class AnnouncementServiceImpl implements AnnouncementService {
 
     @Autowired
     private RedisService redisService;
+
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
+    private UserAccountMapper userAccountMapper;
 
     private static final String ANNOUNCE_CACHE_KEY = "announcements:active";
     private static final long ANNOUNCE_CACHE_TTL = 60;
@@ -55,6 +63,15 @@ public class AnnouncementServiceImpl implements AnnouncementService {
         a.setCreatorId(creatorId);
         announcementMapper.insert(a);
         redisService.delete(ANNOUNCE_CACHE_KEY);
+
+        // 公告→通知联动：向所有活跃用户推送通知
+        List<Long> userIds = userAccountMapper.findAllActiveUserIds();
+        for (Long uid : userIds) {
+            notificationService.send(uid, "新公告：" + a.getTitle(),
+                    a.getContent().length() > 100 ? a.getContent().substring(0, 100) + "..." : a.getContent(),
+                    "ANNOUNCEMENT", a.getId());
+        }
+
         return Result.success(a);
     }
 

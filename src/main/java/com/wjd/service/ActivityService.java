@@ -7,8 +7,6 @@ public interface ActivityService {
 
     Result<ActivityResponse> create(ActivityRequest request, Long creatorId);
 
-    Result<ActivityResponse> update(Long id, ActivityRequest request, Long currentUserId);
-
     Result<Void> delete(Long id, Long currentUserId);
 
     Result<Void> submit(Long id, Long currentUserId);
@@ -32,4 +30,6 @@ public interface ActivityService {
     Result<java.util.List<ActivityResponse>> listAllForAdmin();
 
     Result<Void> adminDelete(Long id);
+
+    Result<Void> organizerEdit(Long id, ActivityRequest request, Long currentUserId);
 }

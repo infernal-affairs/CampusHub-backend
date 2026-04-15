@@ -1,5 +1,6 @@
 package com.wjd.controller;
 
+import com.wjd.annotation.RequireRole;
 import com.wjd.common.Result;
 import com.wjd.dto.RegistrationRequest;
 import com.wjd.dto.RegistrationResponse;
@@ -49,11 +50,8 @@ public class RegistrationController {
     }
 
     @PostMapping("/{activityId}/checkin/code")
+    @RequireRole("ORGANIZER")
     public Result<Void> checkinByCode(@PathVariable Long activityId, @RequestBody Map<String, String> body) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可进行签到核销");
-        }
         String code = body != null ? body.get("code") : null;
         if (code == null || code.isBlank()) {
             return Result.error("签到码不能为空");
@@ -63,11 +61,8 @@ public class RegistrationController {
     }
 
     @PostMapping("/{activityId}/checkin/student-no")
+    @RequireRole("ORGANIZER")
     public Result<Void> checkinByStudentNo(@PathVariable Long activityId, @RequestBody Map<String, String> body) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可进行签到核销");
-        }
         String studentNo = body != null ? body.get("studentNo") : null;
         if (studentNo == null || studentNo.isBlank()) {
             return Result.error("学号不能为空");
@@ -83,21 +78,15 @@ public class RegistrationController {
     }
 
     @PutMapping("/registrations/{registrationId}/approve")
+    @RequireRole("ORGANIZER")
     public Result<Void> approveRegistration(@PathVariable Long registrationId) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可审核报名");
-        }
         Long organizerId = CurrentUserHolder.getUserId();
         return registrationService.approveRegistration(registrationId, organizerId);
     }
 
     @PutMapping("/registrations/{registrationId}/reject")
+    @RequireRole("ORGANIZER")
     public Result<Void> rejectRegistration(@PathVariable Long registrationId) {
-        List<String> roles = CurrentUserHolder.getRoles();
-        if (roles == null || !roles.contains("ORGANIZER")) {
-            return Result.error(403, "仅组织者可审核报名");
-        }
         Long organizerId = CurrentUserHolder.getUserId();
         return registrationService.rejectRegistration(registrationId, organizerId);
     }

@@ -78,9 +78,23 @@ public class ExportController {
             String regTime = reg.getRegisteredAt() != null ? reg.getRegisteredAt().toString() : "";
             String code = reg.getCheckinCode() != null ? reg.getCheckinCode() : "";
 
-            writer.println(idx + "," + username + "," + realName + "," + studentNo + "," + regTime + "," + code);
+            writer.println(idx + "," + escapeCsv(username) + "," + escapeCsv(realName) + "," + escapeCsv(studentNo) + "," + escapeCsv(regTime) + "," + escapeCsv(code));
             idx++;
         }
         writer.flush();
+    }
+
+    private String escapeCsv(String value) {
+        if (value == null || value.isEmpty()) return "";
+        // 防止CSV注入：如果字段以公式触发字符开头，前缀单引号中断公式解析
+        if (value.charAt(0) == '=' || value.charAt(0) == '+' || value.charAt(0) == '-' || value.charAt(0) == '@'
+                || value.charAt(0) == '\t' || value.charAt(0) == '\r') {
+            value = "'" + value;
+        }
+        // 包含逗号、双引号、换行符时用双引号包裹
+        if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
+            value = "\"" + value.replace("\"", "\"\"") + "\"";
+        }
+        return value;
     }
 }
