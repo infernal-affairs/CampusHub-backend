@@ -240,7 +240,7 @@ function Test-Auth {
     if ($r.HttpStatus -eq 401) { Write-TestResult "No token returns 401" "PASS" "" }
     else { Write-TestResult "No token returns 401" "FAIL" "Expected 401, got $($r.HttpStatus)" }
 
-    $r = Invoke-Api -Method POST -Path "/api/auth/login" -Body @{ account = "2024010199"; password = "TestPass123" }
+    $r = Invoke-Api -Method POST -Path "/api/auth/login" -Body @{ account = "2024019999"; password = "TestPass123" }
     if ($r.Code -eq 200) { Write-TestResult "Login with student_no" "PASS" "" }
     else { Write-TestResult "Login with student_no" "FAIL" "code=$($r.Code) msg=$($r.Message)" }
 
@@ -381,10 +381,9 @@ function Test-ResetPassword {
     } else { Write-TestResult "Non-admin reset password rejected" "SKIP" "No student token" }
 
     # Restore student password so later tests still work
-    # Re-seed by updating password directly via login won't work, so let's just note it
-    # The student password is now the last 6 digits of student_no: "010199"
+    # The student password is now the last 6 digits of student_no: "019999"
     # Re-login with new password to verify reset worked
-    $r = Invoke-Api -Method POST -Path "/api/auth/login" -Body @{ account = "test_student_auto"; password = "010199" }
+    $r = Invoke-Api -Method POST -Path "/api/auth/login" -Body @{ account = "test_student_auto"; password = "019999" }
     if ($r.Code -eq 200) {
         Write-TestResult "Login with reset password works" "PASS" ""
         $script:Tokens["STUDENT"] = $r.Data.accessToken
@@ -395,7 +394,7 @@ function Test-ResetPassword {
             Write-TestResult "Login with reset password works" "PASS" "(default pwd)"
             $script:Tokens["STUDENT"] = $r2.Data.accessToken
         } else {
-            Write-TestResult "Login with reset password works" "FAIL" "Neither 010199 nor Abc123456 works"
+            Write-TestResult "Login with reset password works" "FAIL" "Neither 019999 nor Abc123456 works"
         }
     }
 }
@@ -649,9 +648,10 @@ function Test-Registration {
 
     # Student registers
     $r = Invoke-Api -Method POST -Path "/api/activities/$regActId/register" -Token $stuTok
-    if ($r.Code -eq 200 -and $r.Data.checkinCode) {
+    if ($r.Code -eq 200 -and $r.Data.checkinCode -and $r.Data.id) {
         Write-TestResult "Student register for activity" "PASS" "code=$($r.Data.checkinCode)"
         $script:TestCheckinCode = $r.Data.checkinCode
+        $script:TestRegistrationId = $r.Data.id
     } else { Write-TestResult "Student register for activity" "FAIL" "code=$($r.Code) msg=$($r.Message)" }
 
     # Duplicate registration rejected (idempotent)
@@ -659,10 +659,19 @@ function Test-Registration {
     if ($r.Code -ne 200) { Write-TestResult "Duplicate registration rejected" "PASS" "" }
     else { Write-TestResult "Duplicate registration rejected" "FAIL" "Should reject duplicate" }
 
-    # Get checkin code
+    # v2 核心测试: Organizer approves registration (triggers 三层防御: Redisson 锁 + Redis DECR + MySQL CAS)
+    if ($script:TestRegistrationId) {
+        $r = Invoke-Api -Method PUT -Path "/api/activities/registrations/$($script:TestRegistrationId)/approve" -Token $orgTok
+        if ($r.Code -eq 200) { Write-TestResult "v2: Organizer approve registration (三层防御)" "PASS" "" }
+        else { Write-TestResult "v2: Organizer approve registration (三层防御)" "FAIL" "code=$($r.Code) msg=$($r.Message)" }
+    } else {
+        Write-TestResult "v2: Organizer approve registration (三层防御)" "SKIP" "No registrationId captured"
+    }
+
+    # Get checkin code (should work only after approval - status=REGISTERED)
     $r = Invoke-Api -Method GET -Path "/api/activities/$regActId/checkin-code" -Token $stuTok
     if ($r.Code -eq 200 -and $r.Data) { Write-TestResult "Get checkin code" "PASS" "" }
-    else { Write-TestResult "Get checkin code" "FAIL" "code=$($r.Code)" }
+    else { Write-TestResult "Get checkin code" "FAIL" "code=$($r.Code) msg=$($r.Message)" }
 
     # My registrations
     $r = Invoke-Api -Method GET -Path "/api/activities/my-registrations" -Token $stuTok
@@ -689,11 +698,16 @@ function Test-Registration {
     if ($r.Code -ne 200) { Write-TestResult "Cancel when not registered rejected" "PASS" "" }
     else { Write-TestResult "Cancel when not registered rejected" "FAIL" "Should reject" }
 
-    # Re-register for checkin tests
+    # Re-register + re-approve for checkin tests
     $r = Invoke-Api -Method POST -Path "/api/activities/$regActId/register" -Token $stuTok
     if ($r.Code -eq 200) {
         $script:TestCheckinCode = $r.Data.checkinCode
         $script:TestRegActivityId = $regActId
+        $script:TestRegistrationId = $r.Data.id
+        # Approve again so checkin can find the row (findByCheckinCode requires status=REGISTERED)
+        if ($script:TestRegistrationId) {
+            Invoke-Api -Method PUT -Path "/api/activities/registrations/$($script:TestRegistrationId)/approve" -Token $orgTok | Out-Null
+        }
     }
 
     # Register on non-approved activity (create a DRAFT one)
@@ -730,7 +744,7 @@ function Test-Checkin {
     # Checkin by student no
     # Need another registered student - use student_no supplementary checkin
     # The test_student_auto already checked in by code, so try student_no for same user -> should say already checked in
-    $r = Invoke-Api -Method POST -Path "/api/activities/$actId/checkin/student-no" -Token $orgTok -Body @{ studentNo = "2024010199" }
+    $r = Invoke-Api -Method POST -Path "/api/activities/$actId/checkin/student-no" -Token $orgTok -Body @{ studentNo = "2024019999" }
     if ($r.Code -ne 200) { Write-TestResult "Student already checked in (by student_no)" "PASS" "" }
     else { Write-TestResult "Student already checked in (by student_no)" "FAIL" "Should reject" }
 
