@@ -54,7 +54,7 @@ public interface ActivityMapper {
     @Select("SELECT * FROM activity WHERE deleted = 0 ORDER BY created_at DESC")
     List<Activity> findAll();
 
-    @Update("UPDATE activity SET current_participants = current_participants + 1, version = version + 1 WHERE id = #{id} AND deleted = 0 AND version = #{version}")
+    @Update("UPDATE activity SET current_participants = current_participants + 1, version = version + 1 WHERE id = #{id} AND deleted = 0 AND version = #{version} AND current_participants < max_participants")
     int incrementParticipantsWithVersion(@Param("id") Long id, @Param("version") Integer version);
 
     @Update("UPDATE activity SET current_participants = current_participants + 1 WHERE id = #{id} AND deleted = 0")

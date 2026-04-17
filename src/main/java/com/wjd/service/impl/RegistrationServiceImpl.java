@@ -5,20 +5,42 @@ import com.wjd.dto.RegistrationRequest;
 import com.wjd.dto.RegistrationResponse;
 import com.wjd.entity.*;
 import com.wjd.mapper.*;
+import com.wjd.service.ActivitySlotService;
 import com.wjd.service.NotificationService;
 import com.wjd.service.RedisService;
 import com.wjd.service.RegistrationService;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
 public class RegistrationServiceImpl implements RegistrationService {
+
+    private static final Logger log = LoggerFactory.getLogger(RegistrationServiceImpl.class);
+
+    /** 组织者待办徽章缓存前缀 */
+    private static final String BADGE_CACHE_PREFIX = "badge:";
+
+    /** v2 审核分布式锁 key 前缀（同活动串行化审核） */
+    private static final String APPROVE_LOCK_PREFIX = "activity:approve:lock:";
+
+    /** Redisson 锁获取超时（秒）——超过则认为竞争过大，返回繁忙 */
+    private static final long LOCK_WAIT_SECONDS = 3L;
+
+    /** Redisson 锁最大持有时长（秒）——超时自动释放避免死锁 */
+    private static final long LOCK_LEASE_SECONDS = 10L;
 
     @Autowired
     private ActivityRegistrationMapper registrationMapper;
@@ -44,13 +66,19 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Autowired
     private com.wjd.service.SystemConfigService systemConfigService;
 
-    private static final String BADGE_CACHE_PREFIX = "badge:";
-
     @Autowired
     private ActivityQuestionMapper questionMapper;
 
     @Autowired
     private RegistrationAnswerMapper answerMapper;
+
+    /** v2 新增：Redisson 分布式锁客户端 */
+    @Autowired
+    private RedissonClient redissonClient;
+
+    /** v2 新增：Redis 预扣库存服务 */
+    @Autowired
+    private ActivitySlotService slotService;
 
     @Override
     @Transactional
@@ -144,6 +172,8 @@ public class RegistrationServiceImpl implements RegistrationService {
         registrationMapper.cancel(activityId, userId, "CANCELLED");
         if (wasApproved) {
             activityMapper.decrementParticipants(activityId);
+            // v2: 释放 Redis 预扣库存，让名额回到池里供其他报名者使用
+            slotService.releaseSlot(activityId);
         }
 
         // 删除该用户的签到记录（如果已签到）
@@ -265,6 +295,19 @@ public class RegistrationServiceImpl implements RegistrationService {
         return Result.success();
     }
 
+    /**
+     * v2 审核报名——三层防御防超卖：
+     * <ol>
+     *   <li><b>Redisson 分布式锁</b>：同活动的审核请求在进入数据库前就串行化，
+     *       消除 MySQL 行锁竞争。多实例下也能跨进程互斥。</li>
+     *   <li><b>Redis 预扣库存</b>（DECR）：在内存层快速判断名额，
+     *       99% 的无效请求打不到 MySQL。Redis 不可用时自动降级到仅靠 MySQL CAS。</li>
+     *   <li><b>MySQL 乐观锁</b>（兼容 v1）：作为最后的正确性兜底，
+     *       WHERE 条件里的 {@code current_participants < max_participants}
+     *       和 {@code version = ?} 同时生效，就算前两层都失效也不会超卖。</li>
+     * </ol>
+     * 同时注册事务同步回调：若后续事务回滚，释放 Redis 预扣库存，避免名额泄漏。
+     */
     @Override
     @Transactional
     public Result<Void> approveRegistration(Long registrationId, Long organizerId) {
@@ -280,35 +323,90 @@ public class RegistrationServiceImpl implements RegistrationService {
             return Result.error("无权操作");
         }
 
-        // 乐观锁：检查容量并递增，最多重试3次
+        final Long activityId = activity.getId();
+
         if (activity.getMaxParticipants() > 0) {
-            boolean incremented = false;
-            for (int retry = 0; retry < 3; retry++) {
-                Activity fresh = activityMapper.findById(reg.getActivityId());
-                if (fresh.getCurrentParticipants() >= fresh.getMaxParticipants()) {
+            // ========== v2 三层防御入口 ==========
+            RLock lock = redissonClient.getLock(APPROVE_LOCK_PREFIX + activityId);
+            boolean locked = false;
+            boolean slotHeld = false;
+            boolean mysqlIncremented = false;
+            try {
+                // ---- Layer 1: Redisson 分布式锁（进入 DB 前串行化）----
+                try {
+                    locked = lock.tryLock(LOCK_WAIT_SECONDS, LOCK_LEASE_SECONDS, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return Result.error("操作被中断，请重试");
+                }
+                if (!locked) {
+                    return Result.error("系统繁忙，请稍后再试");
+                }
+
+                // 进锁后重读最新 activity（竟态安全：可能上一个持锁者刚刚提交了更新）
+                Activity snapshot = activityMapper.findById(activityId);
+                int initialRemaining = snapshot.getMaxParticipants() - snapshot.getCurrentParticipants();
+
+                // ---- Layer 2: Redis 预扣库存 ----
+                ActivitySlotService.AcquireResult slotResult =
+                        slotService.tryAcquireSlot(activityId, initialRemaining);
+                if (slotResult == ActivitySlotService.AcquireResult.NO_SLOT) {
                     return Result.error("报名名额已满，无法通过更多报名");
                 }
-                int rows = activityMapper.incrementParticipantsWithVersion(fresh.getId(), fresh.getVersion());
-                if (rows > 0) {
-                    incremented = true;
-                    break;
+                slotHeld = (slotResult == ActivitySlotService.AcquireResult.SUCCESS);
+                if (slotResult == ActivitySlotService.AcquireResult.UNAVAILABLE) {
+                    log.warn("Redis unavailable, falling back to MySQL-only optimistic lock for activity {}", activityId);
+                }
+
+                // ---- Layer 3: MySQL 乐观锁（兼容 v1 的最终兜底）----
+                for (int retry = 0; retry < 3; retry++) {
+                    Activity fresh = retry == 0 ? snapshot : activityMapper.findById(activityId);
+                    if (fresh.getCurrentParticipants() >= fresh.getMaxParticipants()) {
+                        return Result.error("报名名额已满，无法通过更多报名");
+                    }
+                    int rows = activityMapper.incrementParticipantsWithVersion(fresh.getId(), fresh.getVersion());
+                    if (rows > 0) {
+                        mysqlIncremented = true;
+                        break;
+                    }
+                }
+                if (!mysqlIncremented) {
+                    return Result.error("操作冲突，请稍后重试");
+                }
+
+                // MySQL 成功更新。注册回滚同步：若整个事务最终回滚，补偿归还 Redis 库存
+                if (slotHeld && TransactionSynchronizationManager.isSynchronizationActive()) {
+                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                        @Override
+                        public void afterCompletion(int status) {
+                            if (status == TransactionSynchronization.STATUS_ROLLED_BACK) {
+                                slotService.releaseSlot(activityId);
+                            }
+                        }
+                    });
+                }
+            } finally {
+                // 提前出局的补偿：持有了 Redis 名额但 MySQL 端未提交，立即归还
+                if (slotHeld && !mysqlIncremented) {
+                    slotService.releaseSlot(activityId);
+                }
+                if (locked && lock.isHeldByCurrentThread()) {
+                    lock.unlock();
                 }
             }
-            if (!incremented) {
-                return Result.error("操作冲突，请稍后重试");
-            }
         } else {
-            activityMapper.incrementParticipants(reg.getActivityId());
+            // 未设上限的活动——直接递增，无需锁 / 预扣
+            activityMapper.incrementParticipants(activityId);
         }
 
         registrationMapper.updateStatus(registrationId, "REGISTERED");
-        // 清除组织者彺章缓存
+        // 清除组织者徻章缓存
         redisService.delete(BADGE_CACHE_PREFIX + organizerId);
 
         // Notify user
         notificationService.send(reg.getUserId(), "报名审核通过",
                 "恭喜！您报名的活动【" + activity.getTitle() + "】已通过审核，请按时参加。",
-                "REGISTRATION_APPROVED", reg.getActivityId());
+                "REGISTRATION_APPROVED", activityId);
 
         return Result.success();
     }
