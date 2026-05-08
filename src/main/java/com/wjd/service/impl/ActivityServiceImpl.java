@@ -116,13 +116,15 @@ public class ActivityServiceImpl implements ActivityService {
             return Result.error("只能删除自己创建的活动");
         }
         String st = activity.getStatus();
-        if (!"DRAFT".equals(st) && !"REJECTED".equals(st) && !"CANCELLED".equals(st)) {
-            return Result.error("当前状态不允许删除（仅草稿、已驳回、已取消可删除）");
+        if (!"DRAFT".equals(st) && !"REJECTED".equals(st) && !"CANCELLED".equals(st) && !"FINISHED".equals(st)) {
+            return Result.error("当前状态不允许删除（仅草稿、已驳回、已取消、已结束可删除）");
         }
-        // 有人报名的活动不可删除
-        int regCount = registrationMapper.countByActivityId(id);
-        if (regCount > 0) {
-            return Result.error("已有用户报名，无法删除该活动");
+        // 已结束的活动允许删除（软删除，不影响历史数据）；其他状态下有人报名则不可删除
+        if (!"FINISHED".equals(st)) {
+            int regCount = registrationMapper.countByActivityId(id);
+            if (regCount > 0) {
+                return Result.error("已有用户报名，无法删除该活动");
+            }
         }
         activityMapper.softDelete(id);
         redisService.delete(ACTIVITY_CACHE_PREFIX + id);

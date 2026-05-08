@@ -22,6 +22,8 @@ public interface RegistrationService {
 
     Result<List<RegistrationResponse>> getMyRegistrations(Long userId);
 
+    Result<Void> dismissRegistration(Long registrationId, Long userId);
+
     Result<Void> approveRegistration(Long registrationId, Long organizerId);
 
     Result<Void> rejectRegistration(Long registrationId, Long organizerId);

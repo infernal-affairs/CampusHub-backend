@@ -77,6 +77,12 @@ public class RegistrationController {
         return registrationService.getMyRegistrations(userId);
     }
 
+    @DeleteMapping("/registrations/{registrationId}")
+    public Result<Void> dismissRegistration(@PathVariable Long registrationId) {
+        Long userId = CurrentUserHolder.getUserId();
+        return registrationService.dismissRegistration(registrationId, userId);
+    }
+
     @PutMapping("/registrations/{registrationId}/approve")
     @RequireRole("ORGANIZER")
     public Result<Void> approveRegistration(@PathVariable Long registrationId) {

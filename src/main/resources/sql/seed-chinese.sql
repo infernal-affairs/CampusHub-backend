@@ -60,3 +60,11 @@ INSERT INTO announcement (title, content, type, creator_id, status, pinned, crea
 ('关于2026年春季学期活动申报的通知', '各社团及组织：\n\n2026年春季学期校园活动申报通道现已开放。请通过CampusHub系统提交活动方案，经审核通过后方可开展。\n\n申报截止时间：2026年4月30日\n\n如有疑问请联系校团委。', 'IMPORTANT', 3, 1, 1, '2026-03-15 09:00:00'),
 ('CampusHub系统维护通知', '为提升系统稳定性，CampusHub将于本周六（3月22日）凌晨2:00-5:00进行系统维护升级，届时系统将暂停服务。请各位用户提前做好安排。', 'GENERAL', 3, 1, 0, '2026-03-18 16:00:00'),
 ('校园安全提醒', '近期校外诈骗事件频发，请同学们注意保护个人信息，不要轻信陌生电话和短信。如遇可疑情况，请及时联系保卫处。\n\n保卫处电话：0371-12345678', 'URGENT', 3, 1, 0, '2026-03-20 10:00:00');
+
+-- ==================== 带报名问题的活动示例 ====================
+INSERT INTO activity (title, description, category_id, location, start_time, end_time, registration_start, registration_end, max_participants, current_participants, status, creator_id) VALUES
+('2026年人工智能与大数据学术论坛', '本次论坛聚焦人工智能与大数据技术的前沿趋势，邀请多位学者分享深度学习、知识图谱、数据治理等方向的最新研究成果，设有主题报告、圆桌讨论和学生海报展示环节。', 1, '图书馆三楼学术报告厅', '2026-05-20 09:00:00', '2026-05-20 17:00:00', '2026-04-20 00:00:00', '2026-05-18 23:59:59', 150, 0, 'APPROVED', 2);
+
+-- 为该活动添加报名问题
+INSERT INTO activity_question (activity_id, question_text, sort_order, required, created_at)
+SELECT id, '所属专业', 1, 1, NOW() FROM activity WHERE title = '2026年人工智能与大数据学术论坛' LIMIT 1;

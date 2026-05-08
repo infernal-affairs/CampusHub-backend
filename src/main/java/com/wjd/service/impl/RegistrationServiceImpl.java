@@ -450,11 +450,32 @@ public class RegistrationServiceImpl implements RegistrationService {
         return Result.success(responses);
     }
 
+    @Override
+    @Transactional
+    public Result<Void> dismissRegistration(Long registrationId, Long userId) {
+        ActivityRegistration reg = registrationMapper.findById(registrationId);
+        if (reg == null || !reg.getUserId().equals(userId)) {
+            return Result.error("报名记录不存在");
+        }
+        Activity activity = activityMapper.findById(reg.getActivityId());
+        // 允许删除：活动已不存在、活动已结束、活动已取消、报名已被拒绝、报名已取消
+        boolean activityGone = (activity == null);
+        boolean activityFinished = (activity != null && ("FINISHED".equals(activity.getStatus()) || "CANCELLED".equals(activity.getStatus())));
+        boolean activityEnded = (activity != null && activity.getEndTime() != null && activity.getEndTime().isBefore(LocalDateTime.now()));
+        boolean regInactive = ("REJECTED".equals(reg.getStatus()) || "CANCELLED".equals(reg.getStatus()));
+        if (!activityGone && !activityFinished && !activityEnded && !regInactive) {
+            return Result.error("只能移除已结束、已取消或已被拒绝的报名记录");
+        }
+        registrationMapper.deleteById(registrationId);
+        return Result.success();
+    }
+
     private RegistrationResponse buildResponse(ActivityRegistration reg, Activity activity) {
         RegistrationResponse resp = new RegistrationResponse();
         resp.setId(reg.getId());
         resp.setActivityId(reg.getActivityId());
         resp.setActivityTitle(activity != null ? activity.getTitle() : null);
+        resp.setActivityEndTime(activity != null ? activity.getEndTime() : null);
         resp.setCreatorId(activity != null ? activity.getCreatorId() : null);
         resp.setUserId(reg.getUserId());
         resp.setStatus(reg.getStatus());

@@ -48,6 +48,9 @@ public interface ActivityRegistrationMapper {
     @Select("SELECT * FROM activity_registration WHERE id = #{id}")
     ActivityRegistration findById(@Param("id") Long id);
 
+    @Delete("DELETE FROM activity_registration WHERE id = #{id}")
+    void deleteById(@Param("id") Long id);
+
     @Select("SELECT COUNT(*) FROM activity_registration WHERE user_id = #{userId} AND status = 'REGISTERED'")
     int countRegisteredByUser(@Param("userId") Long userId);
 
