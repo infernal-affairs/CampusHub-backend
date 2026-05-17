@@ -27,4 +27,7 @@ public interface ActivityCheckinMapper {
 
     @Select("SELECT COUNT(*) FROM activity_checkin WHERE user_id = #{userId}")
     int countByUser(@Param("userId") Long userId);
+
+    @Select("SELECT user_id FROM activity_checkin WHERE activity_id = #{activityId}")
+    List<Long> findCheckedInUserIds(@Param("activityId") Long activityId);
 }
