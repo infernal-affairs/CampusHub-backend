@@ -78,6 +78,7 @@ public class FileController {
             else if (name.endsWith(".jpg") || name.endsWith(".jpeg")) contentType = "image/jpeg";
             else if (name.endsWith(".gif")) contentType = "image/gif";
             else if (name.endsWith(".webp")) contentType = "image/webp";
+            else if (name.endsWith(".svg")) contentType = "image/svg+xml";
             else if (name.endsWith(".mp4")) contentType = "video/mp4";
             else if (name.endsWith(".webm")) contentType = "video/webm";
             else if (name.endsWith(".mov")) contentType = "video/quicktime";
