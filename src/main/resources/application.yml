@@ -58,7 +58,7 @@ logging:
 
 # ==================== File Upload ====================
 file:
-  upload-dir: uploads
+  upload-dir: src/main/resources/static/files
 
 # ==================== Server ====================
 server:
