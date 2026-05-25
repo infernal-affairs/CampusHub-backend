@@ -32,6 +32,9 @@ build/
 ### VS Code ###
 .vscode/
 
+### Windsurf ###
+.windsurf/
+
 ### Node ###
 node_modules/
 
